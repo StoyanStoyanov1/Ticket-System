@@ -10,10 +10,12 @@
     "build": "nest build user-service && nest build event-service && nest build booking-service && nest build notification-service",
     "start": "nest start",
     "start:dev": "nest start --watch",
-    "typecheck": "tsc -p apps/user-service/tsconfig.app.json --noEmit && tsc -p apps/event-service/tsconfig.app.json --noEmit && tsc -p apps/booking-service/tsconfig.app.json --noEmit && tsc -p apps/notification-service/tsconfig.app.json --noEmit",
+    "typecheck": "tsc -p apps/user-service/tsconfig.app.json --noEmit && tsc -p apps/event-service/tsconfig.app.json --noEmit && tsc -p apps/booking-service/tsconfig.app.json --noEmit && tsc -p apps/notification-service/tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json",
     "lint": "oxlint --type-aware apps/ libs/",
     "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\"",
-    "keys": "node scripts/generate-jwt-keys.mjs"
+    "keys": "node scripts/generate-jwt-keys.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
@@ -33,6 +35,7 @@
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
+    "@nestjs/testing": "^12.7.6",
     "@rspack/core": "^2.1.10",
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
@@ -43,6 +46,7 @@
     "source-map-support": "^0.5.21",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "typescript": "^6.0.2",
+    "vitest": "^5.1.2",
     "webpack-node-externals": "^3.0.0"
   }
 }
