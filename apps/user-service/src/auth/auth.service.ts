@@ -48,6 +48,19 @@ export class AuthService {
     }
     return this.tokens.issue(user);
   }
+
+  async refresh(refreshToken: string) {
+    const userId = await this.tokens.consume(refreshToken);
+    const user = userId ? await this.users.findOneBy({ id: userId }) : null;
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+    return this.tokens.issue(user);
+  }
+
+  logout(refreshToken: string, userId: string) {
+    return this.tokens.revoke(refreshToken, userId);
+  }
 }
 
 function isUniqueViolation(error: unknown): boolean {

@@ -2,11 +2,13 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, MoreThan, Repository } from 'typeorm';
 import { User } from '../users/user.entity.js';
 import { RefreshToken } from './refresh-token.entity.js';
 
 const REFRESH_TOKEN_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
 export class TokenService {
@@ -20,10 +22,30 @@ export class TokenService {
     const refreshToken = randomBytes(32).toString('base64url');
     const newRefreshToken = this.refreshTokens.create({
       userId: user.id,
-      tokenHash: createHash('sha256').update(refreshToken).digest('hex'),
+      tokenHash: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS),
     });
     await this.refreshTokens.save(newRefreshToken);
     return { accessToken, refreshToken };
+  }
+
+  async consume(refreshToken: string): Promise<string | null> {
+    const tokenHash = hashToken(refreshToken);
+    const { affected } = await this.refreshTokens.update(
+      { tokenHash, revokedAt: IsNull(), expiresAt: MoreThan(new Date()) },
+      { revokedAt: new Date() },
+    );
+    if (!affected) {
+      return null;
+    }
+    const { userId } = await this.refreshTokens.findOneByOrFail({ tokenHash });
+    return userId;
+  }
+
+  async revoke(refreshToken: string, userId: string): Promise<void> {
+    await this.refreshTokens.update(
+      { tokenHash: hashToken(refreshToken), userId, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
   }
 }
