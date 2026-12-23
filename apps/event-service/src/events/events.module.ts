@@ -9,13 +9,24 @@ import { AdminEventsController } from './controllers/admin-events.controller.js'
 import { AdminEventsService } from './services/admin-events.service.js';
 import { EventChangeRequest } from './entities/event-change-request.entity.js';
 import { EventEditsService } from './services/event-edits.service.js';
+import { AdminChangeRequestsController } from './controllers/admin-change-requests.controller.js';
+import { AdminChangeRequestsService } from './services/admin-change-requests.service.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Event, TicketType, EventChangeRequest]),
     JwtAuthModule,
   ],
-  controllers: [EventsController, AdminEventsController],
-  providers: [EventsService, EventEditsService, AdminEventsService],
+  controllers: [
+    EventsController,
+    AdminEventsController,
+    AdminChangeRequestsController,
+  ],
+  providers: [
+    EventsService,
+    EventEditsService,
+    AdminEventsService,
+    AdminChangeRequestsService,
+  ],
 })
 export class EventsModule {}
