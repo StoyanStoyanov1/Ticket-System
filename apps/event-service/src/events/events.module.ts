@@ -7,10 +7,15 @@ import { TicketType } from './entities/ticket-type.entity.js';
 import { EventsService } from './services/events.service.js';
 import { AdminEventsController } from './controllers/admin-events.controller.js';
 import { AdminEventsService } from './services/admin-events.service.js';
+import { EventChangeRequest } from './entities/event-change-request.entity.js';
+import { EventEditsService } from './services/event-edits.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Event, TicketType]), JwtAuthModule],
+  imports: [
+    TypeOrmModule.forFeature([Event, TicketType, EventChangeRequest]),
+    JwtAuthModule,
+  ],
   controllers: [EventsController, AdminEventsController],
-  providers: [EventsService, AdminEventsService],
+  providers: [EventsService, EventEditsService, AdminEventsService],
 })
 export class EventsModule {}

@@ -1,15 +1,10 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
-import { Category } from '../../categories/entities/category.entity.js';
+import { Repository } from 'typeorm';
 import { Address } from '../../locations/entities/address.entity.js';
-import { City } from '../../locations/entities/city.entity.js';
 import { CreateEventDto } from '../dto/create-event.dto.js';
 import { Event } from '../entities/event.entity.js';
+import { ensureValidDetails } from './event-rules.js';
 
 @Injectable()
 export class EventsService {
@@ -17,14 +12,9 @@ export class EventsService {
     @InjectRepository(Event) private readonly events: Repository<Event>,
   ) {}
 
-  async create(dto: CreateEventDto, organizerId: string) {
-    const startsAt = new Date(dto.startsAt);
-    if (startsAt <= new Date()) {
-      throw new BadRequestException('startsAt must be in the future');
-    }
+  create(dto: CreateEventDto, organizerId: string) {
     return this.events.manager.transaction(async (manager) => {
-      await this.ensureCityExists(manager, dto.address.cityId);
-      await this.ensureCategoryIsSelectable(manager, dto.categoryId);
+      await ensureValidDetails(manager, dto);
       const address = await manager.save(manager.create(Address, dto.address));
       const event = await manager.save(
         manager.create(Event, {
@@ -33,7 +23,7 @@ export class EventsService {
           addressId: address.id,
           title: dto.title,
           description: dto.description,
-          startsAt,
+          startsAt: new Date(dto.startsAt),
           ticketTypes: dto.ticketTypes.map(({ name, price, quantity }) => ({
             name,
             price: price.toFixed(2),
@@ -46,20 +36,5 @@ export class EventsService {
         relations: { address: true, ticketTypes: true },
       });
     });
-  }
-
-  private async ensureCityExists(manager: EntityManager, id: string) {
-    if (!(await manager.existsBy(City, { id }))) {
-      throw new NotFoundException('City not found');
-    }
-  }
-
-  private async ensureCategoryIsSelectable(manager: EntityManager, id: string) {
-    if (!(await manager.existsBy(Category, { id }))) {
-      throw new NotFoundException('Category not found');
-    }
-    if (await manager.existsBy(Category, { parentId: id })) {
-      throw new BadRequestException('Choose a subcategory of this category');
-    }
   }
 }
