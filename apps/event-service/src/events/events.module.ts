@@ -12,6 +12,8 @@ import { EventEditsService } from './services/event-edits.service.js';
 import { AdminChangeRequestsController } from './controllers/admin-change-requests.controller.js';
 import { AdminChangeRequestsService } from './services/admin-change-requests.service.js';
 import { PublicEventsService } from './services/public-events.service.js';
+import { OrganizerEventsController } from './controllers/organizer-events.controller.js';
+import { OrganizerEventsService } from './services/organizer-events.service.js';
 
 @Module({
   imports: [
@@ -22,11 +24,13 @@ import { PublicEventsService } from './services/public-events.service.js';
     EventsController,
     AdminEventsController,
     AdminChangeRequestsController,
+    OrganizerEventsController,
   ],
   providers: [
     EventsService,
     EventEditsService,
     PublicEventsService,
+    OrganizerEventsService,
     AdminEventsService,
     AdminChangeRequestsService,
   ],
