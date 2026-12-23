@@ -5,8 +5,14 @@ export default defineConfig({
   ...baseConfig,
   test: {
     include: ['apps/**/test/**/*.e2e-spec.ts'],
-    globalSetup: ['./apps/user-service/test/e2e/create-test-database.ts'],
-    setupFiles: ['./apps/user-service/test/e2e/test-env.ts'],
+    globalSetup: [
+      './apps/user-service/test/e2e/create-test-database.ts',
+      './apps/event-service/test/e2e/create-test-database.ts',
+    ],
+    setupFiles: [
+      './apps/user-service/test/e2e/test-env.ts',
+      './apps/event-service/test/e2e/test-env.ts',
+    ],
     fileParallelism: false,
     hookTimeout: 30000,
   },
