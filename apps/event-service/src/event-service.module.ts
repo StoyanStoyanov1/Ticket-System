@@ -7,6 +7,7 @@ import { CreateCategoriesAndLocations1798035000000 } from './migrations/17980350
 import { CreateEvents1798042000000 } from './migrations/1798042000000-create-events.js';
 import { AddEventReviewQueueIndex1798049000000 } from './migrations/1798049000000-add-event-review-queue-index.js';
 import { CreateEventChangeRequests1798056000000 } from './migrations/1798056000000-create-event-change-requests.js';
+import { AddPublicEventsIndex1798063000000 } from './migrations/1798063000000-add-public-events-index.js';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { CreateEventChangeRequests1798056000000 } from './migrations/17980560000
       CreateEvents1798042000000,
       AddEventReviewQueueIndex1798049000000,
       CreateEventChangeRequests1798056000000,
+      AddPublicEventsIndex1798063000000,
     ]),
     CategoriesModule,
     LocationsModule,

@@ -11,6 +11,7 @@ import { EventChangeRequest } from './entities/event-change-request.entity.js';
 import { EventEditsService } from './services/event-edits.service.js';
 import { AdminChangeRequestsController } from './controllers/admin-change-requests.controller.js';
 import { AdminChangeRequestsService } from './services/admin-change-requests.service.js';
+import { PublicEventsService } from './services/public-events.service.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AdminChangeRequestsService } from './services/admin-change-requests.ser
   providers: [
     EventsService,
     EventEditsService,
+    PublicEventsService,
     AdminEventsService,
     AdminChangeRequestsService,
   ],
