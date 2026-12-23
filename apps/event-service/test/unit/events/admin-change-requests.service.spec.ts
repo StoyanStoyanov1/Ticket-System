@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { OutboxService } from '@app/messaging';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ChangeRequestStatus,
@@ -15,6 +16,7 @@ describe('AdminChangeRequestsService', () => {
     manager: { transaction: vi.fn((work) => work(manager)) },
   };
   const cache = { invalidate: vi.fn() };
+  const outbox = { add: vi.fn() };
   let service: AdminChangeRequestsService;
 
   beforeEach(async () => {
@@ -25,6 +27,7 @@ describe('AdminChangeRequestsService', () => {
       providers: [
         AdminChangeRequestsService,
         { provide: EventCacheService, useValue: cache },
+        { provide: OutboxService, useValue: outbox },
         {
           provide: getRepositoryToken(EventChangeRequest),
           useValue: requests,

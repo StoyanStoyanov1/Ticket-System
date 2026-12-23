@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { TOPICS } from '@app/contracts';
+import { OutboxService } from '@app/messaging';
 import { EntityManager, Repository } from 'typeorm';
 import { decodeCursor, encodeCursor } from '../../common/cursor.js';
 import { ListChangeRequestsDto } from '../dto/list-change-requests.dto.js';
@@ -14,6 +16,7 @@ import {
 import { Event } from '../entities/event.entity.js';
 import { applyEventChanges } from './apply-event-changes.js';
 import { EventCacheService } from './event-cache.service.js';
+import { toEventUpdatedMessage } from './event-messages.js';
 import { ensureValidDetails } from './event-rules.js';
 import { planTicketTypeChanges } from './ticket-type-changes.js';
 
@@ -26,6 +29,7 @@ export class AdminChangeRequestsService {
     @InjectRepository(EventChangeRequest)
     private readonly requests: Repository<EventChangeRequest>,
     private readonly cache: EventCacheService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async list({ status, cursor, limit }: ListChangeRequestsDto) {
@@ -72,10 +76,17 @@ export class AdminChangeRequestsService {
       await applyEventChanges(manager, event, changes, removedIds, {
         reviewedBy: adminId,
       });
-      return manager.findOneOrFail(Event, {
+      const updated = await manager.findOneOrFail(Event, {
         where: { id: eventId },
         relations: { address: true, ticketTypes: true },
       });
+      await this.outbox.add(
+        manager,
+        TOPICS.eventUpdated,
+        eventId,
+        toEventUpdatedMessage(updated),
+      );
+      return updated;
     });
     await this.cache.invalidate(event.id);
     return event;
