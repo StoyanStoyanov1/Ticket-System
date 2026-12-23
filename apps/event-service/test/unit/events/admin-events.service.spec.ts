@@ -12,6 +12,7 @@ import { AdminEventsService } from '../../../src/events/services/admin-events.se
 
 describe('AdminEventsService', () => {
   const events = { update: vi.fn(), findOne: vi.fn() };
+  const cache = { invalidate: vi.fn() };
   let service: AdminEventsService;
 
   beforeEach(async () => {
@@ -21,7 +22,7 @@ describe('AdminEventsService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AdminEventsService,
-        { provide: EventCacheService, useValue: { invalidate: vi.fn() } },
+        { provide: EventCacheService, useValue: cache },
         { provide: getRepositoryToken(Event), useValue: events },
       ],
     }).compile();
@@ -45,12 +46,25 @@ describe('AdminEventsService', () => {
     );
   });
 
+  it('clears the cache after an approval', async () => {
+    await service.approve('event-1', 'admin-1');
+
+    expect(cache.invalidate).toHaveBeenCalledWith('event-1');
+  });
+
+  it('keeps the cache after a rejection', async () => {
+    await service.reject('event-1', 'admin-1', 'No');
+
+    expect(cache.invalidate).not.toHaveBeenCalled();
+  });
+
   it('answers 409 for a reviewed event', async () => {
     events.update.mockResolvedValue({ affected: 0 });
 
     await expect(service.approve('event-1', 'admin-1')).rejects.toThrow(
       ConflictException,
     );
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a missing event', async () => {

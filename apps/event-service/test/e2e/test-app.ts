@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Redis } from 'ioredis';
 import { Test } from '@nestjs/testing';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -8,7 +9,14 @@ import { DataSource } from 'typeorm';
 import { configureApp } from '../../src/configure-app.js';
 import { EventServiceModule } from '../../src/event-service.module.js';
 
+async function flushTestCache() {
+  const redis = new Redis(process.env.REDIS_URL!);
+  await redis.flushdb();
+  await redis.quit();
+}
+
 export async function createTestApp() {
+  await flushTestCache();
   const module = await Test.createTestingModule({
     imports: [EventServiceModule],
   }).compile();
