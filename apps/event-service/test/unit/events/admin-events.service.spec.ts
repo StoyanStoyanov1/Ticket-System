@@ -7,6 +7,7 @@ import {
   Event,
   ReviewStatus,
 } from '../../../src/events/entities/event.entity.js';
+import { EventCacheService } from '../../../src/events/services/event-cache.service.js';
 import { AdminEventsService } from '../../../src/events/services/admin-events.service.js';
 
 describe('AdminEventsService', () => {
@@ -20,6 +21,7 @@ describe('AdminEventsService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AdminEventsService,
+        { provide: EventCacheService, useValue: { invalidate: vi.fn() } },
         { provide: getRepositoryToken(Event), useValue: events },
       ],
     }).compile();

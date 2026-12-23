@@ -11,20 +11,30 @@ import { EventChangeRequest } from './entities/event-change-request.entity.js';
 import { EventEditsService } from './services/event-edits.service.js';
 import { AdminChangeRequestsController } from './controllers/admin-change-requests.controller.js';
 import { AdminChangeRequestsService } from './services/admin-change-requests.service.js';
+import { PublicEventsService } from './services/public-events.service.js';
+import { OrganizerEventsController } from './controllers/organizer-events.controller.js';
+import { OrganizerEventsService } from './services/organizer-events.service.js';
+import { RedisCacheModule } from '../cache/redis-cache.module.js';
+import { EventCacheService } from './services/event-cache.service.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Event, TicketType, EventChangeRequest]),
     JwtAuthModule,
+    RedisCacheModule,
   ],
   controllers: [
     EventsController,
     AdminEventsController,
     AdminChangeRequestsController,
+    OrganizerEventsController,
   ],
   providers: [
     EventsService,
     EventEditsService,
+    PublicEventsService,
+    OrganizerEventsService,
+    EventCacheService,
     AdminEventsService,
     AdminChangeRequestsService,
   ],

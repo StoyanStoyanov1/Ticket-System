@@ -6,6 +6,7 @@ import {
   ChangeRequestStatus,
   EventChangeRequest,
 } from '../../../src/events/entities/event-change-request.entity.js';
+import { EventCacheService } from '../../../src/events/services/event-cache.service.js';
 import { AdminChangeRequestsService } from '../../../src/events/services/admin-change-requests.service.js';
 
 describe('AdminChangeRequestsService', () => {
@@ -22,6 +23,7 @@ describe('AdminChangeRequestsService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AdminChangeRequestsService,
+        { provide: EventCacheService, useValue: { invalidate: vi.fn() } },
         {
           provide: getRepositoryToken(EventChangeRequest),
           useValue: requests,
