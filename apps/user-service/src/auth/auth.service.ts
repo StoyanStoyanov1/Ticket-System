@@ -1,9 +1,11 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { User } from '../users/user.entity.js';
+import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './password.service.js';
+import { TokenService } from './token.service.js';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -12,6 +14,7 @@ export class AuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly passwords: PasswordService,
+    private readonly tokens: TokenService,
   ) {}
 
   async register({ email, password, name }: RegisterDto) {
@@ -32,6 +35,18 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async login({ email, password }: LoginDto) {
+    const user = await this.users.findOne({
+      where: { email },
+      select: { id: true, role: true, passwordHash: true },
+    });
+    const isValid = await this.passwords.verify(user?.passwordHash, password);
+    if (!user || !isValid) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    return this.tokens.issue(user);
   }
 }
 

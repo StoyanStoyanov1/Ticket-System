@@ -12,12 +12,14 @@
     "start:dev": "nest start --watch",
     "typecheck": "tsc -p apps/user-service/tsconfig.app.json --noEmit && tsc -p apps/event-service/tsconfig.app.json --noEmit && tsc -p apps/booking-service/tsconfig.app.json --noEmit && tsc -p apps/notification-service/tsconfig.app.json --noEmit",
     "lint": "oxlint --type-aware apps/ libs/",
-    "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\""
+    "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\"",
+    "keys": "node scripts/generate-jwt-keys.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
     "@nestjs/config": "^12.1.2",
     "@nestjs/core": "^12.0.1",
+    "@nestjs/jwt": "^12.0.6",
     "@nestjs/platform-express": "^12.0.1",
     "@nestjs/typeorm": "^12.0.4",
     "argon2": "^0.45.3",

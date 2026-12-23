@@ -4,6 +4,7 @@
 cp .env.example .env
 docker compose up -d --wait
 npm install
+npm run keys
 npm run start:dev user-service
 ```
 
