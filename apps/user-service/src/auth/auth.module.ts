@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthModule } from '@app/auth';
+import { OutboxModule } from '@app/messaging';
 import { UsersModule } from '../users/users.module.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { AuthService } from './services/auth.service.js';
@@ -14,6 +15,7 @@ import { TokenService } from './services/token.service.js';
   imports: [
     UsersModule,
     JwtAuthModule,
+    OutboxModule,
     TypeOrmModule.forFeature([RefreshToken]),
     JwtModule.registerAsync({
       inject: [ConfigService],

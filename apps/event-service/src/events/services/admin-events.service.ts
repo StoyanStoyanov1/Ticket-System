@@ -4,11 +4,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { TOPICS } from '@app/contracts';
+import { OutboxService } from '@app/messaging';
 import { IsNull, Repository } from 'typeorm';
 import { decodeCursor, encodeCursor } from '../../common/cursor.js';
 import { ListEventsDto } from '../dto/list-events.dto.js';
 import { Event, ReviewStatus } from '../entities/event.entity.js';
 import { EventCacheService } from './event-cache.service.js';
+import { toEventCreatedMessage } from './event-messages.js';
 
 type Review = Pick<Event, 'reviewStatus' | 'reviewedBy'> &
   Partial<Pick<Event, 'rejectReason'>>;
@@ -18,6 +21,7 @@ export class AdminEventsService {
   constructor(
     @InjectRepository(Event) private readonly events: Repository<Event>,
     private readonly cache: EventCacheService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async list({ status, cursor, limit }: ListEventsDto) {
@@ -45,7 +49,7 @@ export class AdminEventsService {
   }
 
   async approve(id: string, adminId: string) {
-    const event = await this.review(id, {
+    const event = await this.decide(id, {
       reviewStatus: ReviewStatus.APPROVED,
       reviewedBy: adminId,
     });
@@ -54,19 +58,44 @@ export class AdminEventsService {
   }
 
   reject(id: string, adminId: string, reason: string) {
-    return this.review(id, {
+    return this.decide(id, {
       reviewStatus: ReviewStatus.REJECTED,
       reviewedBy: adminId,
       rejectReason: reason,
     });
   }
 
-  private async review(id: string, review: Review) {
-    const { affected } = await this.events.update(
+  private decide(id: string, review: Review) {
+    return this.events.manager.transaction(async (manager) => {
+      const event = await this.review(manager.getRepository(Event), id, review);
+      await this.outbox.add(manager, TOPICS.eventReviewed, event.id, {
+        eventId: event.id,
+        organizerId: event.organizerId,
+        title: event.title,
+        decision:
+          review.reviewStatus === ReviewStatus.APPROVED
+            ? 'APPROVED'
+            : 'REJECTED',
+        reason: review.rejectReason ?? null,
+      });
+      if (review.reviewStatus === ReviewStatus.APPROVED) {
+        await this.outbox.add(
+          manager,
+          TOPICS.eventCreated,
+          event.id,
+          toEventCreatedMessage(event),
+        );
+      }
+      return event;
+    });
+  }
+
+  private async review(events: Repository<Event>, id: string, review: Review) {
+    const { affected } = await events.update(
       { id, reviewStatus: ReviewStatus.PENDING, deletedAt: IsNull() },
       review,
     );
-    const event = await this.events.findOne({
+    const event = await events.findOne({
       where: { id },
       relations: { address: true, ticketTypes: true },
     });

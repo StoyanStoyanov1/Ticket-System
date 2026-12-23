@@ -16,12 +16,14 @@ import { OrganizerEventsController } from './controllers/organizer-events.contro
 import { OrganizerEventsService } from './services/organizer-events.service.js';
 import { RedisCacheModule } from '../cache/redis-cache.module.js';
 import { EventCacheService } from './services/event-cache.service.js';
+import { OutboxModule } from '@app/messaging';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Event, TicketType, EventChangeRequest]),
     JwtAuthModule,
     RedisCacheModule,
+    OutboxModule,
   ],
   controllers: [
     EventsController,
