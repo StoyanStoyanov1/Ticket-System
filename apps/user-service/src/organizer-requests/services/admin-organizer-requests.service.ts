@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { TOPICS } from '@app/contracts';
+import { OutboxService } from '@app/messaging';
 import { EntityManager, Repository } from 'typeorm';
 import { Role, User } from '../../users/entities/user.entity.js';
 import { ListOrganizerRequestsDto } from '../dto/list-organizer-requests.dto.js';
@@ -20,6 +22,7 @@ export class AdminOrganizerRequestsService {
   constructor(
     @InjectRepository(OrganizerRequest)
     private readonly requests: Repository<OrganizerRequest>,
+    private readonly outbox: OutboxService,
   ) {}
 
   async list({ status, page, limit }: ListOrganizerRequestsDto) {
@@ -43,18 +46,34 @@ export class AdminOrganizerRequestsService {
         { id: request.userId, role: Role.USER },
         { role: Role.ORGANIZER },
       );
+      await this.notify(manager, request.userId, 'APPROVED', null);
       return request;
     });
   }
 
   reject(id: string, adminId: string, reason: string) {
-    return this.requests.manager.transaction((manager) =>
-      this.review(manager, id, {
+    return this.requests.manager.transaction(async (manager) => {
+      const request = await this.review(manager, id, {
         status: OrganizerRequestStatus.REJECTED,
         reviewedBy: adminId,
         rejectReason: reason,
-      }),
-    );
+      });
+      await this.notify(manager, request.userId, 'REJECTED', reason);
+      return request;
+    });
+  }
+
+  private notify(
+    manager: EntityManager,
+    userId: string,
+    decision: 'APPROVED' | 'REJECTED',
+    reason: string | null,
+  ) {
+    return this.outbox.add(manager, TOPICS.organizerRequestReviewed, userId, {
+      userId,
+      decision,
+      reason,
+    });
   }
 
   private async review(manager: EntityManager, id: string, review: Review) {

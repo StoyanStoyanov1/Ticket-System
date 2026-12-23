@@ -16,3 +16,13 @@ export interface EventUpdatedData {
 export interface EventCreatedData extends EventUpdatedData {
   organizerId: string;
 }
+
+export type ReviewDecision = 'APPROVED' | 'REJECTED';
+
+export interface EventReviewedData {
+  eventId: string;
+  organizerId: string;
+  title: string;
+  decision: ReviewDecision;
+  reason: string | null;
+}

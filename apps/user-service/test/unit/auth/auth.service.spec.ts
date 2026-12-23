@@ -1,6 +1,7 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { OutboxService } from '@app/messaging';
 import { QueryFailedError } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role, User } from '../../../src/users/entities/user.entity.js';
@@ -14,7 +15,9 @@ describe('AuthService', () => {
     save: vi.fn(),
     findOne: vi.fn(),
     findOneBy: vi.fn(),
+    manager: { transaction: vi.fn() },
   };
+  const outbox = { add: vi.fn() };
   const passwords = { hash: vi.fn(), verify: vi.fn() };
   const tokens = { issue: vi.fn(), consume: vi.fn(), revoke: vi.fn() };
   const credentials = { email: 'ivan@example.com', password: 'Parola1!' };
@@ -24,6 +27,9 @@ describe('AuthService', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
     users.create.mockImplementation((user) => user);
+    users.manager.transaction.mockImplementation((work) =>
+      work({ getRepository: () => users }),
+    );
     tokens.issue.mockResolvedValue(pair);
     const module = await Test.createTestingModule({
       providers: [
@@ -31,6 +37,7 @@ describe('AuthService', () => {
         { provide: getRepositoryToken(User), useValue: users },
         { provide: PasswordService, useValue: passwords },
         { provide: TokenService, useValue: tokens },
+        { provide: OutboxService, useValue: outbox },
       ],
     }).compile();
     service = module.get(AuthService);

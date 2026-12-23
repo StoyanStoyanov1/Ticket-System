@@ -49,28 +49,44 @@ export class AdminEventsService {
   }
 
   async approve(id: string, adminId: string) {
-    const event = await this.events.manager.transaction(async (manager) => {
-      const approved = await this.review(manager.getRepository(Event), id, {
-        reviewStatus: ReviewStatus.APPROVED,
-        reviewedBy: adminId,
-      });
-      await this.outbox.add(
-        manager,
-        TOPICS.eventCreated,
-        approved.id,
-        toEventCreatedMessage(approved),
-      );
-      return approved;
+    const event = await this.decide(id, {
+      reviewStatus: ReviewStatus.APPROVED,
+      reviewedBy: adminId,
     });
     await this.cache.invalidate(id);
     return event;
   }
 
   reject(id: string, adminId: string, reason: string) {
-    return this.review(this.events, id, {
+    return this.decide(id, {
       reviewStatus: ReviewStatus.REJECTED,
       reviewedBy: adminId,
       rejectReason: reason,
+    });
+  }
+
+  private decide(id: string, review: Review) {
+    return this.events.manager.transaction(async (manager) => {
+      const event = await this.review(manager.getRepository(Event), id, review);
+      await this.outbox.add(manager, TOPICS.eventReviewed, event.id, {
+        eventId: event.id,
+        organizerId: event.organizerId,
+        title: event.title,
+        decision:
+          review.reviewStatus === ReviewStatus.APPROVED
+            ? 'APPROVED'
+            : 'REJECTED',
+        reason: review.rejectReason ?? null,
+      });
+      if (review.reviewStatus === ReviewStatus.APPROVED) {
+        await this.outbox.add(
+          manager,
+          TOPICS.eventCreated,
+          event.id,
+          toEventCreatedMessage(event),
+        );
+      }
+      return event;
     });
   }
 
