@@ -28,6 +28,7 @@ export enum ReviewStatus {
   'events_review_status_check',
   `review_status IN ('PENDING', 'APPROVED', 'REJECTED')`,
 )
+@Index('idx_events_review_queue', { synchronize: false })
 export class Event {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   id: string;
@@ -95,7 +96,11 @@ export class Event {
   @DeleteDateColumn({ name: 'deleted_at', type: 'timestamptz' })
   deletedAt: Date | null;
 
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  @CreateDateColumn({
+    name: 'created_at',
+    type: 'timestamptz',
+    precision: 3,
+  })
   createdAt: Date;
 
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

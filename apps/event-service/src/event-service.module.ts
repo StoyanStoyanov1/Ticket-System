@@ -5,12 +5,14 @@ import { LocationsModule } from './locations/locations.module.js';
 import { EventsModule } from './events/events.module.js';
 import { CreateCategoriesAndLocations1798035000000 } from './migrations/1798035000000-create-categories-and-locations.js';
 import { CreateEvents1798042000000 } from './migrations/1798042000000-create-events.js';
+import { AddEventReviewQueueIndex1798049000000 } from './migrations/1798049000000-add-event-review-queue-index.js';
 
 @Module({
   imports: [
     DatabaseModule.forService('EVENT_DB_URL', [
       CreateCategoriesAndLocations1798035000000,
       CreateEvents1798042000000,
+      AddEventReviewQueueIndex1798049000000,
     ]),
     CategoriesModule,
     LocationsModule,

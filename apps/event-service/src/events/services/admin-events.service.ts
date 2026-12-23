@@ -1,0 +1,77 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { decodeCursor, encodeCursor } from '../../common/cursor.js';
+import { ListEventsDto } from '../dto/list-events.dto.js';
+import { Event, ReviewStatus } from '../entities/event.entity.js';
+
+type Review = Pick<Event, 'reviewStatus' | 'reviewedBy'> &
+  Partial<Pick<Event, 'rejectReason'>>;
+
+@Injectable()
+export class AdminEventsService {
+  constructor(
+    @InjectRepository(Event) private readonly events: Repository<Event>,
+  ) {}
+
+  async list({ status, cursor, limit }: ListEventsDto) {
+    const query = this.events
+      .createQueryBuilder('event')
+      .leftJoinAndSelect('event.category', 'category')
+      .leftJoinAndSelect('event.address', 'address')
+      .leftJoinAndSelect('address.city', 'city')
+      .leftJoinAndSelect('event.ticketTypes', 'ticketType')
+      .where('event.reviewStatus = :status', { status })
+      .orderBy('event.createdAt', 'ASC')
+      .addOrderBy('event.id', 'ASC')
+      .take(limit + 1);
+    if (cursor) {
+      query.andWhere(
+        '(event.createdAt, event.id) > (:createdAt, :id)',
+        decodeCursor(cursor),
+      );
+    }
+    const found = await query.getMany();
+    const items = found.slice(0, limit);
+    const nextCursor =
+      found.length > limit ? encodeCursor(items[items.length - 1]) : null;
+    return { items, nextCursor };
+  }
+
+  approve(id: string, adminId: string) {
+    return this.review(id, {
+      reviewStatus: ReviewStatus.APPROVED,
+      reviewedBy: adminId,
+    });
+  }
+
+  reject(id: string, adminId: string, reason: string) {
+    return this.review(id, {
+      reviewStatus: ReviewStatus.REJECTED,
+      reviewedBy: adminId,
+      rejectReason: reason,
+    });
+  }
+
+  private async review(id: string, review: Review) {
+    const { affected } = await this.events.update(
+      { id, reviewStatus: ReviewStatus.PENDING, deletedAt: IsNull() },
+      review,
+    );
+    const event = await this.events.findOne({
+      where: { id },
+      relations: { address: true, ticketTypes: true },
+    });
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    if (!affected) {
+      throw new ConflictException('Event is not waiting for review');
+    }
+    return event;
+  }
+}
