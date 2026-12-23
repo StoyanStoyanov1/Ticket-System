@@ -25,7 +25,9 @@ export class CreateUsersAndRefreshTokens1798019000000 implements MigrationInterf
         created_at timestamptz NOT NULL DEFAULT now()
       )
     `);
-    await queryRunner.query('CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens (user_id)');
+    await queryRunner.query(
+      'CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens (user_id)',
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
