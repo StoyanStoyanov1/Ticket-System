@@ -3,8 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type { AuthUser } from '@app/auth';
 import { decodeCursor, encodeCursor } from '../../common/cursor.js';
-import { CursorPageDto } from '../dto/cursor-page.dto.js';
+import { ListPublicEventsDto } from '../dto/list-public-events.dto.js';
 import { Event, ReviewStatus } from '../entities/event.entity.js';
+import { applyPublicEventFilters } from './public-event-filters.js';
 import { toPublicEvent } from './public-event.view.js';
 
 @Injectable()
@@ -13,13 +14,15 @@ export class PublicEventsService {
     @InjectRepository(Event) private readonly events: Repository<Event>,
   ) {}
 
-  async list({ cursor, limit }: CursorPageDto) {
+  async list(filters: ListPublicEventsDto) {
+    const { cursor, limit } = filters;
     const query = this.withRelations()
       .where('event.reviewStatus = :status', { status: ReviewStatus.APPROVED })
       .andWhere('event.startsAt > :now', { now: new Date() })
       .orderBy('event.startsAt', 'ASC')
       .addOrderBy('event.id', 'ASC')
       .take(limit + 1);
+    applyPublicEventFilters(query, filters);
     if (cursor) {
       const { createdAt: startsAt, id } = decodeCursor(cursor);
       query.andWhere('(event.startsAt, event.id) > (:startsAt, :id)', {

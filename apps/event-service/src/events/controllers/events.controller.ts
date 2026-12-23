@@ -23,7 +23,7 @@ import type { AuthUser } from '@app/auth';
 import { CreateEventDto } from '../dto/create-event.dto.js';
 import { UpdateEventDto } from '../dto/update-event.dto.js';
 import { EventEditsService } from '../services/event-edits.service.js';
-import { CursorPageDto } from '../dto/cursor-page.dto.js';
+import { ListPublicEventsDto } from '../dto/list-public-events.dto.js';
 import { PublicEventsService } from '../services/public-events.service.js';
 import { EventsService } from '../services/events.service.js';
 
@@ -36,7 +36,7 @@ export class EventsController {
   ) {}
 
   @Get()
-  list(@Query() query: CursorPageDto) {
+  list(@Query() query: ListPublicEventsDto) {
     return this.publicEvents.list(query);
   }
 
