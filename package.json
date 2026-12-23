@@ -1,0 +1,43 @@
+{
+  "name": "ticket-system",
+  "version": "0.0.1",
+  "description": "",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "nest build user-service && nest build event-service && nest build booking-service && nest build notification-service",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "typecheck": "tsc -p apps/user-service/tsconfig.app.json --noEmit && tsc -p apps/event-service/tsconfig.app.json --noEmit && tsc -p apps/booking-service/tsconfig.app.json --noEmit && tsc -p apps/notification-service/tsconfig.app.json --noEmit",
+    "lint": "oxlint --type-aware apps/ libs/",
+    "format": "prettier --write \"apps/**/*.ts\" \"libs/**/*.ts\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/config": "^12.1.2",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/typeorm": "^12.0.4",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "typeorm": "^1.1.4"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@rspack/core": "^2.1.10",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "fork-ts-checker-webpack-plugin": "^9.1.0",
+    "oxlint": "^1.58.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "prettier": "^3.4.2",
+    "source-map-support": "^0.5.21",
+    "tsconfig-paths-webpack-plugin": "^4.2.0",
+    "typescript": "^6.0.2",
+    "webpack-node-externals": "^3.0.0"
+  }
+}
