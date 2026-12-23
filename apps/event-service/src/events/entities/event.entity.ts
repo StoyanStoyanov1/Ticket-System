@@ -29,6 +29,7 @@ export enum ReviewStatus {
   `review_status IN ('PENDING', 'APPROVED', 'REJECTED')`,
 )
 @Index('idx_events_review_queue', { synchronize: false })
+@Index('idx_events_public', { synchronize: false })
 export class Event {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   id: string;

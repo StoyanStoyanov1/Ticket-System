@@ -8,6 +8,7 @@ import { IsNull, Repository } from 'typeorm';
 import { decodeCursor, encodeCursor } from '../../common/cursor.js';
 import { ListEventsDto } from '../dto/list-events.dto.js';
 import { Event, ReviewStatus } from '../entities/event.entity.js';
+import { EventCacheService } from './event-cache.service.js';
 
 type Review = Pick<Event, 'reviewStatus' | 'reviewedBy'> &
   Partial<Pick<Event, 'rejectReason'>>;
@@ -16,6 +17,7 @@ type Review = Pick<Event, 'reviewStatus' | 'reviewedBy'> &
 export class AdminEventsService {
   constructor(
     @InjectRepository(Event) private readonly events: Repository<Event>,
+    private readonly cache: EventCacheService,
   ) {}
 
   async list({ status, cursor, limit }: ListEventsDto) {
@@ -42,11 +44,13 @@ export class AdminEventsService {
     return { items, nextCursor };
   }
 
-  approve(id: string, adminId: string) {
-    return this.review(id, {
+  async approve(id: string, adminId: string) {
+    const event = await this.review(id, {
       reviewStatus: ReviewStatus.APPROVED,
       reviewedBy: adminId,
     });
+    await this.cache.invalidate(id);
+    return event;
   }
 
   reject(id: string, adminId: string, reason: string) {

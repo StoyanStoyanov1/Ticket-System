@@ -6,6 +6,7 @@ import {
   ChangeRequestStatus,
   EventChangeRequest,
 } from '../../../src/events/entities/event-change-request.entity.js';
+import { EventCacheService } from '../../../src/events/services/event-cache.service.js';
 import { AdminChangeRequestsService } from '../../../src/events/services/admin-change-requests.service.js';
 
 describe('AdminChangeRequestsService', () => {
@@ -13,6 +14,7 @@ describe('AdminChangeRequestsService', () => {
   const requests = {
     manager: { transaction: vi.fn((work) => work(manager)) },
   };
+  const cache = { invalidate: vi.fn() };
   let service: AdminChangeRequestsService;
 
   beforeEach(async () => {
@@ -22,6 +24,7 @@ describe('AdminChangeRequestsService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AdminChangeRequestsService,
+        { provide: EventCacheService, useValue: cache },
         {
           provide: getRepositoryToken(EventChangeRequest),
           useValue: requests,
@@ -34,6 +37,7 @@ describe('AdminChangeRequestsService', () => {
   it('rejects a pending request without touching the event', async () => {
     await service.reject('request-1', 'admin-1', 'No');
 
+    expect(cache.invalidate).not.toHaveBeenCalled();
     expect(manager.update).toHaveBeenCalledOnce();
     expect(manager.update).toHaveBeenCalledWith(
       EventChangeRequest,
@@ -60,6 +64,7 @@ describe('AdminChangeRequestsService', () => {
       ConflictException,
     );
     expect(manager.findOne).not.toHaveBeenCalled();
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a missing request', async () => {

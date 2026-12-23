@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { AccessTokenVerifier } from './services/access-token.verifier.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard.js';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
       }),
     }),
   ],
-  providers: [AccessTokenVerifier, JwtAuthGuard],
-  exports: [AccessTokenVerifier, JwtAuthGuard],
+  providers: [AccessTokenVerifier, JwtAuthGuard, OptionalJwtAuthGuard],
+  exports: [AccessTokenVerifier, JwtAuthGuard, OptionalJwtAuthGuard],
 })
 export class JwtAuthModule {}
