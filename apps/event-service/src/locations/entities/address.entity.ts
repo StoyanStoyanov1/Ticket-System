@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, type Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  type Relation,
+} from 'typeorm';
 import { City } from './city.entity.js';
 
 @Entity('addresses')
@@ -11,7 +19,10 @@ export class Address {
   cityId: string;
 
   @ManyToOne(() => City)
-  @JoinColumn({ name: 'city_id', foreignKeyConstraintName: 'addresses_city_id_fkey' })
+  @JoinColumn({
+    name: 'city_id',
+    foreignKeyConstraintName: 'addresses_city_id_fkey',
+  })
   city: Relation<City>;
 
   @Column({ type: 'varchar', length: 200 })

@@ -26,7 +26,10 @@ export class City {
   countryId: string;
 
   @ManyToOne(() => Country)
-  @JoinColumn({ name: 'country_id', foreignKeyConstraintName: 'cities_country_id_fkey' })
+  @JoinColumn({
+    name: 'country_id',
+    foreignKeyConstraintName: 'cities_country_id_fkey',
+  })
   country: Relation<Country>;
 
   @Column({ type: 'varchar', length: 100 })

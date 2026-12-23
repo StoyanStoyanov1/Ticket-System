@@ -6,7 +6,9 @@ import { CreateCategoriesAndLocations1798035000000 } from './migrations/17980350
 
 @Module({
   imports: [
-    DatabaseModule.forService('EVENT_DB_URL', [CreateCategoriesAndLocations1798035000000]),
+    DatabaseModule.forService('EVENT_DB_URL', [
+      CreateCategoriesAndLocations1798035000000,
+    ]),
     CategoriesModule,
     LocationsModule,
   ],

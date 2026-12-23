@@ -1,9 +1,13 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { isUniqueViolation } from '../common/is-unique-violation.js';
-import { City } from './city.entity.js';
-import { Country } from './country.entity.js';
+import { isUniqueViolation } from '../../common/is-unique-violation.js';
+import { City } from '../entities/city.entity.js';
+import { Country } from '../entities/country.entity.js';
 
 @Injectable()
 export class CountriesService {
