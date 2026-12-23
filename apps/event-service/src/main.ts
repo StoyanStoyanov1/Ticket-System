@@ -1,16 +1,10 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { configureApp } from './configure-app.js';
 import { EventServiceModule } from './event-service.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(EventServiceModule);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configureApp(app);
   app.enableShutdownHooks();
   await app.listen(process.env.EVENT_PORT ?? 3002);
 }

@@ -2,15 +2,23 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import { CategoriesModule } from './categories/categories.module.js';
 import { LocationsModule } from './locations/locations.module.js';
+import { EventsModule } from './events/events.module.js';
 import { CreateCategoriesAndLocations1798035000000 } from './migrations/1798035000000-create-categories-and-locations.js';
+import { CreateEvents1798042000000 } from './migrations/1798042000000-create-events.js';
+import { AddEventReviewQueueIndex1798049000000 } from './migrations/1798049000000-add-event-review-queue-index.js';
+import { CreateEventChangeRequests1798056000000 } from './migrations/1798056000000-create-event-change-requests.js';
 
 @Module({
   imports: [
     DatabaseModule.forService('EVENT_DB_URL', [
       CreateCategoriesAndLocations1798035000000,
+      CreateEvents1798042000000,
+      AddEventReviewQueueIndex1798049000000,
+      CreateEventChangeRequests1798056000000,
     ]),
     CategoriesModule,
     LocationsModule,
+    EventsModule,
   ],
 })
 export class EventServiceModule {}
