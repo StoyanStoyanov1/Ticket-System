@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { OutboxService } from '@app/messaging';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Role, User } from '../../../src/users/entities/user.entity.js';
 import { AdminOrganizerRequestsService } from '../../../src/organizer-requests/services/admin-organizer-requests.service.js';
@@ -15,6 +16,7 @@ describe('AdminOrganizerRequestsService', () => {
     manager: { transaction: vi.fn((work) => work(manager)) },
   };
   const request = { id: 'request-1', userId: 'user-1' };
+  const outbox = { add: vi.fn() };
   let service: AdminOrganizerRequestsService;
 
   beforeEach(async () => {
@@ -24,6 +26,7 @@ describe('AdminOrganizerRequestsService', () => {
     const module = await Test.createTestingModule({
       providers: [
         AdminOrganizerRequestsService,
+        { provide: OutboxService, useValue: outbox },
         { provide: getRepositoryToken(OrganizerRequest), useValue: requests },
       ],
     }).compile();

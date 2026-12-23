@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import {
   CreateOutboxMessages1798070000000,
-  OutboxModule,
+  OutboxRelayModule,
 } from '@app/messaging';
 import { AuthModule } from './auth/auth.module.js';
 import { CreateUsersAndRefreshTokens1798019000000 } from './migrations/1798019000000-create-users-and-refresh-tokens.js';
@@ -19,10 +19,10 @@ import { UsersModule } from './users/users.module.js';
       SeedAdmin1798026000001,
       CreateOutboxMessages1798070000000,
     ]),
-    OutboxModule,
     UsersModule,
     AuthModule,
     OrganizerRequestsModule,
+    OutboxRelayModule,
   ],
 })
 export class UserServiceModule {}

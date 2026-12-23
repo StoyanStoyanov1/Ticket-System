@@ -3,3 +3,9 @@ export interface UserData {
   email: string;
   name: string;
 }
+
+export interface OrganizerRequestReviewedData {
+  userId: string;
+  decision: 'APPROVED' | 'REJECTED';
+  reason: string | null;
+}
