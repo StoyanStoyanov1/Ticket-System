@@ -13,6 +13,7 @@ import {
 } from '../entities/event-change-request.entity.js';
 import { Event } from '../entities/event.entity.js';
 import { applyEventChanges } from './apply-event-changes.js';
+import { EventCacheService } from './event-cache.service.js';
 import { ensureValidDetails } from './event-rules.js';
 import { planTicketTypeChanges } from './ticket-type-changes.js';
 
@@ -24,6 +25,7 @@ export class AdminChangeRequestsService {
   constructor(
     @InjectRepository(EventChangeRequest)
     private readonly requests: Repository<EventChangeRequest>,
+    private readonly cache: EventCacheService,
   ) {}
 
   async list({ status, cursor, limit }: ListChangeRequestsDto) {
@@ -49,8 +51,8 @@ export class AdminChangeRequestsService {
     return { items, nextCursor };
   }
 
-  approve(id: string, adminId: string) {
-    return this.requests.manager.transaction(async (manager) => {
+  async approve(id: string, adminId: string) {
+    const event = await this.requests.manager.transaction(async (manager) => {
       const { eventId, changes } = await this.review(manager, id, {
         status: ChangeRequestStatus.APPROVED,
         reviewedBy: adminId,
@@ -75,6 +77,8 @@ export class AdminChangeRequestsService {
         relations: { address: true, ticketTypes: true },
       });
     });
+    await this.cache.invalidate(event.id);
+    return event;
   }
 
   reject(id: string, adminId: string, reason: string) {

@@ -6,15 +6,28 @@ import { decodeCursor, encodeCursor } from '../../common/cursor.js';
 import { ListPublicEventsDto } from '../dto/list-public-events.dto.js';
 import { Event, ReviewStatus } from '../entities/event.entity.js';
 import { applyPublicEventFilters } from './public-event-filters.js';
+import { EventCacheService } from './event-cache.service.js';
 import { toPublicEvent } from './public-event.view.js';
 
 @Injectable()
 export class PublicEventsService {
   constructor(
     @InjectRepository(Event) private readonly events: Repository<Event>,
+    private readonly cache: EventCacheService,
   ) {}
 
-  async list(filters: ListPublicEventsDto) {
+  list(filters: ListPublicEventsDto) {
+    return this.cache.list(filters, () => this.loadList(filters));
+  }
+
+  findOne(id: string, user?: AuthUser) {
+    if (user?.role === 'ADMIN' || user?.role === 'ORGANIZER') {
+      return this.loadOne(id, user);
+    }
+    return this.cache.detail(id, () => this.loadOne(id));
+  }
+
+  private async loadList(filters: ListPublicEventsDto) {
     const { cursor, limit } = filters;
     const query = this.withRelations()
       .where('event.reviewStatus = :status', { status: ReviewStatus.APPROVED })
@@ -40,7 +53,7 @@ export class PublicEventsService {
     return { items: page.map(toPublicEvent), nextCursor };
   }
 
-  async findOne(id: string, user?: AuthUser) {
+  private async loadOne(id: string, user?: AuthUser) {
     const event = await this.withRelations()
       .where('event.id = :id', { id })
       .getOne();

@@ -14,11 +14,14 @@ import { AdminChangeRequestsService } from './services/admin-change-requests.ser
 import { PublicEventsService } from './services/public-events.service.js';
 import { OrganizerEventsController } from './controllers/organizer-events.controller.js';
 import { OrganizerEventsService } from './services/organizer-events.service.js';
+import { RedisCacheModule } from '../cache/redis-cache.module.js';
+import { EventCacheService } from './services/event-cache.service.js';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Event, TicketType, EventChangeRequest]),
     JwtAuthModule,
+    RedisCacheModule,
   ],
   controllers: [
     EventsController,
@@ -31,6 +34,7 @@ import { OrganizerEventsService } from './services/organizer-events.service.js';
     EventEditsService,
     PublicEventsService,
     OrganizerEventsService,
+    EventCacheService,
     AdminEventsService,
     AdminChangeRequestsService,
   ],
