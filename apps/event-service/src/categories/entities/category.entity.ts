@@ -1,4 +1,12 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, type Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+  type Relation,
+} from 'typeorm';
 
 @Entity('categories')
 export class Category {
@@ -10,7 +18,10 @@ export class Category {
   parentId: string | null;
 
   @ManyToOne(() => Category, { nullable: true })
-  @JoinColumn({ name: 'parent_id', foreignKeyConstraintName: 'categories_parent_id_fkey' })
+  @JoinColumn({
+    name: 'parent_id',
+    foreignKeyConstraintName: 'categories_parent_id_fkey',
+  })
   parent: Relation<Category> | null;
 
   @Column({ type: 'varchar', length: 120, unique: true })

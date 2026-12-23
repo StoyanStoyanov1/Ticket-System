@@ -12,14 +12,18 @@ export class CreateCategoriesAndLocations1798035000000 implements MigrationInter
         name varchar(100) NOT NULL
       )
     `);
-    await queryRunner.query('CREATE INDEX idx_categories_parent_id ON categories (parent_id)');
+    await queryRunner.query(
+      'CREATE INDEX idx_categories_parent_id ON categories (parent_id)',
+    );
     await queryRunner.query(`
       CREATE TABLE countries (
         id uuid PRIMARY KEY DEFAULT uuidv7(),
         name varchar(100) NOT NULL
       )
     `);
-    await queryRunner.query('CREATE UNIQUE INDEX uq_countries_name ON countries (lower(name))');
+    await queryRunner.query(
+      'CREATE UNIQUE INDEX uq_countries_name ON countries (lower(name))',
+    );
     await queryRunner.query(`
       CREATE TABLE cities (
         id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -40,7 +44,9 @@ export class CreateCategoriesAndLocations1798035000000 implements MigrationInter
         venue_name varchar(200) NOT NULL
       )
     `);
-    await queryRunner.query('CREATE INDEX idx_addresses_city_id ON addresses (city_id)');
+    await queryRunner.query(
+      'CREATE INDEX idx_addresses_city_id ON addresses (city_id)',
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {

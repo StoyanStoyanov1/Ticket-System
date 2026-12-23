@@ -1,8 +1,16 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard, Roles, RolesGuard } from '@app/auth';
-import { CategoriesService } from './categories.service.js';
-import { CreateCategoryDto } from './dto/create-category.dto.js';
-import { UpdateCategoryDto } from './dto/update-category.dto.js';
+import { CategoriesService } from '../services/categories.service.js';
+import { CreateCategoryDto } from '../dto/create-category.dto.js';
+import { UpdateCategoryDto } from '../dto/update-category.dto.js';
 
 @Controller('admin/categories')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -16,7 +24,10 @@ export class AdminCategoriesController {
   }
 
   @Put(':id')
-  rename(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCategoryDto) {
+  rename(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCategoryDto,
+  ) {
     return this.categories.rename(id, dto.name);
   }
 }

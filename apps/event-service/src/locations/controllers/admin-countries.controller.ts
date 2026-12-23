@@ -1,7 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, Roles, RolesGuard } from '@app/auth';
-import { CountriesService } from './countries.service.js';
-import { CreateCountryDto } from './dto/create-country.dto.js';
+import { CountriesService } from '../services/countries.service.js';
+import { CreateCountryDto } from '../dto/create-country.dto.js';
 
 @Controller('admin/countries')
 @UseGuards(JwtAuthGuard, RolesGuard)

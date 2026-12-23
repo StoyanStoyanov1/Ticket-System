@@ -1,5 +1,5 @@
 import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
-import { CountriesService } from './countries.service.js';
+import { CountriesService } from '../services/countries.service.js';
 
 @Controller('countries')
 export class CountriesController {
