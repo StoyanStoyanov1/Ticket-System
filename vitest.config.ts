@@ -12,6 +12,7 @@ export default defineConfig({
     alias: {
       '@app/auth': fromRoot('./libs/auth/src/index.ts'),
       '@app/contracts': fromRoot('./libs/contracts/src/index.ts'),
+      '@app/messaging': fromRoot('./libs/messaging/src/index.ts'),
       '@app/database': fromRoot('./libs/database/src/index.ts'),
     },
   },
