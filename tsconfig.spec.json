@@ -4,6 +4,13 @@
     "noEmit": true,
     "incremental": false
   },
-  "include": ["apps/**/*.spec.ts", "libs/**/*.spec.ts", "vitest.config.ts"],
+  "include": [
+    "apps/**/*.spec.ts",
+    "apps/**/*.e2e-spec.ts",
+    "apps/*/test/**/*.ts",
+    "libs/**/*.spec.ts",
+    "vitest.config.ts",
+    "vitest.e2e.config.ts"
+  ],
   "references": []
 }
