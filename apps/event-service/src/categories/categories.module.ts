@@ -1,8 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtAuthModule } from '@app/auth';
+import { AdminCategoriesController } from './admin-categories.controller.js';
+import { CategoriesController } from './categories.controller.js';
+import { CategoriesService } from './categories.service.js';
 import { Category } from './category.entity.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Category])],
+  imports: [TypeOrmModule.forFeature([Category]), JwtAuthModule],
+  controllers: [CategoriesController, AdminCategoriesController],
+  providers: [CategoriesService],
 })
 export class CategoriesModule {}
