@@ -1,8 +1,9 @@
 import * as argon2 from 'argon2';
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { PASSWORD_HASH_OPTIONS } from '../auth/password.service.js';
+import { PASSWORD_HASH_OPTIONS } from '../auth/services/password.service.js';
 
-const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])[\x21-\x7E]{8,64}$/;
+const STRONG_PASSWORD =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])[\x21-\x7E]{8,64}$/;
 
 export class SeedAdmin1798026000001 implements MigrationInterface {
   name = 'SeedAdmin1798026000001';
@@ -18,7 +19,10 @@ export class SeedAdmin1798026000001 implements MigrationInterface {
         'ADMIN_PASSWORD must be 8 to 64 Latin characters with a lowercase letter, an uppercase letter, a digit and a special character',
       );
     }
-    const existing = await queryRunner.query('SELECT 1 FROM users WHERE email = $1', [email]);
+    const existing = await queryRunner.query(
+      'SELECT 1 FROM users WHERE email = $1',
+      [email],
+    );
     if (existing.length > 0) {
       throw new Error('ADMIN_EMAIL is already registered, use another email');
     }

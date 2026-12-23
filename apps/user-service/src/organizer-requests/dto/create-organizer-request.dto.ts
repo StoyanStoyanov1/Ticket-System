@@ -1,8 +1,9 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
-import { IsEik } from '../eik.validator.js';
+import { IsEik } from '../validators/eik.validator.js';
 
-const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
 
 export class CreateOrganizerRequestDto {
   @Transform(trim)
