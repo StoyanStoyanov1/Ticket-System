@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import { getDataSourceToken } from '@nestjs/typeorm';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { configureApp } from '../../src/configure-app.js';
 import { EventServiceModule } from '../../src/event-service.module.js';
 
@@ -13,6 +15,11 @@ export async function createTestApp() {
   const app = module.createNestApplication();
   configureApp(app);
   await app.init();
+  await app
+    .get<DataSource>(getDataSourceToken())
+    .query(
+      'TRUNCATE event_change_requests, ticket_types, events, addresses, cities, countries, categories CASCADE',
+    );
   return app;
 }
 
