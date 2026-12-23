@@ -1,6 +1,7 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { OutboxService } from '@app/messaging';
 import { IsNull } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,18 +12,30 @@ import { EventCacheService } from '../../../src/events/services/event-cache.serv
 import { AdminEventsService } from '../../../src/events/services/admin-events.service.js';
 
 describe('AdminEventsService', () => {
-  const events = { update: vi.fn(), findOne: vi.fn() };
+  const events = {
+    update: vi.fn(),
+    findOne: vi.fn(),
+    manager: {
+      transaction: vi.fn((work) => work({ getRepository: () => events })),
+    },
+  };
   const cache = { invalidate: vi.fn() };
+  const outbox = { add: vi.fn() };
   let service: AdminEventsService;
 
   beforeEach(async () => {
     vi.clearAllMocks();
     events.update.mockResolvedValue({ affected: 1 });
-    events.findOne.mockResolvedValue({ id: 'event-1' });
+    events.findOne.mockResolvedValue({
+      id: 'event-1',
+      startsAt: new Date(),
+      ticketTypes: [],
+    });
     const module = await Test.createTestingModule({
       providers: [
         AdminEventsService,
         { provide: EventCacheService, useValue: cache },
+        { provide: OutboxService, useValue: outbox },
         { provide: getRepositoryToken(Event), useValue: events },
       ],
     }).compile();

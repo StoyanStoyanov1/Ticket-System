@@ -34,6 +34,12 @@
       "@app/contracts/*": [
         "./libs/contracts/src/*"
       ],
+      "@app/messaging": [
+        "./libs/messaging/src/index.ts"
+      ],
+      "@app/messaging/*": [
+        "./libs/messaging/src/*"
+      ],
       "@app/database": [
         "./libs/database/src/index.ts"
       ],
