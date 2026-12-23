@@ -28,6 +28,8 @@ describe('AdminEventsService', () => {
     events.update.mockResolvedValue({ affected: 1 });
     events.findOne.mockResolvedValue({
       id: 'event-1',
+      organizerId: 'organizer-1',
+      title: 'Concert',
       startsAt: new Date(),
       ticketTypes: [],
     });
@@ -71,12 +73,34 @@ describe('AdminEventsService', () => {
     expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
+  it('stores the decision and the new event after an approval', async () => {
+    await service.approve('event-1', 'admin-1');
+
+    expect(outbox.add.mock.calls.map(([, topic]) => topic)).toEqual([
+      'event-reviewed',
+      'event-created',
+    ]);
+  });
+
+  it('stores only the decision after a rejection', async () => {
+    await service.reject('event-1', 'admin-1', 'No');
+
+    expect(outbox.add).toHaveBeenCalledOnce();
+    expect(outbox.add).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-reviewed',
+      'event-1',
+      expect.objectContaining({ decision: 'REJECTED', reason: 'No' }),
+    );
+  });
+
   it('answers 409 for a reviewed event', async () => {
     events.update.mockResolvedValue({ affected: 0 });
 
     await expect(service.approve('event-1', 'admin-1')).rejects.toThrow(
       ConflictException,
     );
+    expect(outbox.add).not.toHaveBeenCalled();
     expect(cache.invalidate).not.toHaveBeenCalled();
   });
 

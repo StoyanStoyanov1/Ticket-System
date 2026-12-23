@@ -131,32 +131,46 @@ describe('Outbox (e2e)', () => {
     expect(
       responses.map((response) => response.status).sort((a, b) => a - b),
     ).toEqual([200, 409]);
+    const written = await rows();
+    const find = (topic: string) => written.find((row) => row.topic === topic);
+    expect(written).toHaveLength(2);
+    expect(find('event-reviewed')).toMatchObject({
+      messageKey: event.id,
+      payload: { decision: 'APPROVED', reason: null },
+    });
+    expect(find('event-created')).toMatchObject({
+      messageKey: event.id,
+      publishedAt: null,
+      payload: {
+        eventId: event.id,
+        version: 2,
+        ticketTypes: [{ price: '80.00', quantity: 100 }],
+      },
+    });
+  });
+
+  it('writes only the decision for a rejected event', async () => {
+    const event = await create();
+
+    await review(`events/${event.id}`, 'reject', { reason: 'No' }).expect(200);
+
     expect(await rows()).toEqual([
       expect.objectContaining({
-        topic: 'event-created',
-        messageKey: event.id,
-        publishedAt: null,
+        topic: 'event-reviewed',
         payload: expect.objectContaining({
-          eventId: event.id,
-          version: 2,
-          ticketTypes: [
-            expect.objectContaining({ price: '80.00', quantity: 100 }),
-          ],
+          decision: 'REJECTED',
+          reason: 'No',
         }),
       }),
     ]);
   });
 
-  it('writes nothing for a rejected event or a waiting change', async () => {
-    const rejected = await create();
-    await review(`events/${rejected.id}`, 'reject', { reason: 'No' }).expect(
-      200,
-    );
-    const approved = await create();
-    await review(`events/${approved.id}`).expect(200);
+  it('writes nothing for a waiting change', async () => {
+    const event = await create();
+    await review(`events/${event.id}`).expect(200);
     await database.query('TRUNCATE outbox_messages');
 
-    await change(approved, 2);
+    await change(event, 2);
 
     expect(await rows()).toEqual([]);
   });

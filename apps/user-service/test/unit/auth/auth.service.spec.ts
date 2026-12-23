@@ -64,6 +64,23 @@ describe('AuthService', () => {
       expect(result).not.toHaveProperty('passwordHash');
     });
 
+    it('stores user-registered without the password', async () => {
+      passwords.hash.mockResolvedValue('hashed');
+      users.save.mockImplementation(async (user) => ({
+        ...user,
+        id: 'user-1',
+      }));
+
+      await service.register(dto);
+
+      expect(outbox.add).toHaveBeenCalledWith(
+        expect.anything(),
+        'user-registered',
+        'user-1',
+        { userId: 'user-1', email: dto.email, name: 'Ivan' },
+      );
+    });
+
     it('answers 409 for a registered email', async () => {
       const driverError = Object.assign(new Error('duplicate'), {
         code: '23505',

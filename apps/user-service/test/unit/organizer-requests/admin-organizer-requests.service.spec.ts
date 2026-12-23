@@ -66,6 +66,22 @@ describe('AdminOrganizerRequestsService', () => {
     );
   });
 
+  it.each([
+    ['APPROVED', null],
+    ['REJECTED', 'Bad EIK'],
+  ])('tells the applicant about %s', async (decision, reason) => {
+    await (reason
+      ? service.reject('request-1', 'admin-1', reason)
+      : service.approve('request-1', 'admin-1'));
+
+    expect(outbox.add).toHaveBeenCalledWith(
+      manager,
+      'organizer-request-reviewed',
+      'user-1',
+      { userId: 'user-1', decision, reason },
+    );
+  });
+
   it('answers 409 for an already reviewed request', async () => {
     manager.update.mockResolvedValue({ affected: 0 });
 
@@ -73,6 +89,7 @@ describe('AdminOrganizerRequestsService', () => {
       ConflictException,
     );
     expect(manager.update).toHaveBeenCalledOnce();
+    expect(outbox.add).not.toHaveBeenCalled();
   });
 
   it('answers 404 for a missing request', async () => {
