@@ -28,7 +28,7 @@ describe('TicketInventory', () => {
   });
 
   it.each([
-    ['a zero total', { total: 0, available: 0 }],
+    ['a negative total', { total: -1, available: 0 }],
     ['a fractional total', { total: 1.5, available: 1 }],
     ['negative free tickets', { available: -1 }],
     ['more free tickets than the total', { available: 101 }],

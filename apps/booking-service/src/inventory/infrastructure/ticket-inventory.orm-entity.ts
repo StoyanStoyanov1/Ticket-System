@@ -3,7 +3,7 @@ import { InventoryStatus } from '../domain/ticket-inventory.js';
 
 @Entity('ticket_inventory')
 @Check('ticket_inventory_price_check', `price >= 0`)
-@Check('ticket_inventory_total_check', `total > 0`)
+@Check('ticket_inventory_total_check', `total >= 0`)
 @Check(
   'ticket_inventory_available_check',
   `available >= 0 AND available <= total`,
