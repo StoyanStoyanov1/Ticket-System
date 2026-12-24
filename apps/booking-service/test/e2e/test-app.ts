@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import request from 'supertest';
@@ -15,8 +17,23 @@ export async function createTestApp() {
   await app.init();
   await app
     .get<DataSource>(getDataSourceToken())
-    .query('TRUNCATE ticket_inventory');
+    .query('TRUNCATE ticket_inventory, bookings, outbox_messages');
   return app;
 }
 
 export const api = (app: INestApplication) => request(app.getHttpServer());
+
+export async function bearer(userId: string = randomUUID()) {
+  const token = await new JwtService().signAsync(
+    { sub: userId, role: 'USER' },
+    {
+      privateKey: Buffer.from(
+        process.env.JWT_PRIVATE_KEY!,
+        'base64',
+      ).toString(),
+      algorithm: 'RS256',
+      expiresIn: '15m',
+    },
+  );
+  return `Bearer ${token}`;
+}
