@@ -23,9 +23,12 @@ export async function createTestApp() {
 
 export const api = (app: INestApplication) => request(app.getHttpServer());
 
-export async function bearer(userId: string = randomUUID()) {
+export async function bearer(
+  userId: string = randomUUID(),
+  role: 'USER' | 'ADMIN' = 'USER',
+) {
   const token = await new JwtService().signAsync(
-    { sub: userId, role: 'USER' },
+    { sub: userId, role },
     {
       privateKey: Buffer.from(
         process.env.JWT_PRIVATE_KEY!,
