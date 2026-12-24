@@ -25,6 +25,7 @@ describe('event messages', () => {
   } as unknown as Event;
   const updated = {
     eventId: 'event-1',
+    organizerId: 'organizer-1',
     title: 'Concert',
     startsAt: '2027-07-10T20:00:00.000Z',
     ticketTypes: [{ id: 'type-1', name: 'VIP', price: '80.00', quantity: 100 }],
@@ -35,10 +36,7 @@ describe('event messages', () => {
     expect(toEventUpdatedMessage(event)).toEqual(updated);
   });
 
-  it('adds the organizer to a new event', () => {
-    expect(toEventCreatedMessage(event)).toEqual({
-      ...updated,
-      organizerId: 'organizer-1',
-    });
+  it('describes a new event the same way', () => {
+    expect(toEventCreatedMessage(event)).toEqual(updated);
   });
 });

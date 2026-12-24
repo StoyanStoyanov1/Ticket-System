@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { EventCreatedData } from '@app/contracts';
+import type { EventUpdatedData } from '@app/contracts';
 import { TicketInventory } from '../domain/ticket-inventory.js';
 import { TicketInventoryRepository } from '../domain/ticket-inventory.repository.js';
 
 @Injectable()
-export class OpenInventory {
+export class SyncInventory {
   constructor(private readonly inventories: TicketInventoryRepository) {}
 
-  execute(event: EventCreatedData) {
-    return this.inventories.addMissing(
+  execute(event: EventUpdatedData) {
+    return this.inventories.applySnapshot(
+      event.eventId,
+      event.version,
       event.ticketTypes.map(({ id, name, price, quantity }) =>
         TicketInventory.open({
           ticketTypeId: id,

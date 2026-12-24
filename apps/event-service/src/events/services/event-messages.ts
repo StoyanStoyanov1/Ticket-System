@@ -4,6 +4,7 @@ import type { Event } from '../entities/event.entity.js';
 export function toEventUpdatedMessage(event: Event): EventUpdatedData {
   return {
     eventId: event.id,
+    organizerId: event.organizerId,
     title: event.title,
     startsAt: event.startsAt.toISOString(),
     ticketTypes: event.ticketTypes.map(
@@ -19,8 +20,5 @@ export function toEventUpdatedMessage(event: Event): EventUpdatedData {
 }
 
 export function toEventCreatedMessage(event: Event): EventCreatedData {
-  return {
-    ...toEventUpdatedMessage(event),
-    organizerId: event.organizerId,
-  };
+  return toEventUpdatedMessage(event);
 }
