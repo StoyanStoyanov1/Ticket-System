@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { TOPICS } from '@app/contracts';
 import { OutboxService } from '@app/messaging';
+import type { Cursor } from '../../common/cursor.js';
 import { TicketInventoryOrmEntity } from '../../inventory/infrastructure/ticket-inventory.orm-entity.js';
 import { Booking } from '../domain/booking.js';
 import {
@@ -36,6 +37,27 @@ export class TypeOrmBookingRepository extends BookingRepository {
     return this.database
       .getRepository(BookingOrmEntity)
       .findOneBy({ userId, idempotencyKey });
+  }
+
+  findById(id: string) {
+    return this.database.getRepository(BookingOrmEntity).findOneBy({ id });
+  }
+
+  findByUser(userId: string, limit: number, after?: Cursor) {
+    const query = this.database
+      .getRepository(BookingOrmEntity)
+      .createQueryBuilder('booking')
+      .where('booking.userId = :userId', { userId })
+      .orderBy('booking.createdAt', 'DESC')
+      .addOrderBy('booking.id', 'DESC')
+      .take(limit);
+    if (after) {
+      query.andWhere(
+        '(booking.createdAt, booking.id) < (:createdAt, :id)',
+        after,
+      );
+    }
+    return query.getMany();
   }
 
   reserve(request: BookingRequest) {
