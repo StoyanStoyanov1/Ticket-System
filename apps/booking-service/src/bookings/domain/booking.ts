@@ -1,3 +1,5 @@
+import { BookingAlreadyCancelled, TooLateToCancel } from './booking.errors.js';
+
 export enum BookingStatus {
   CONFIRMED = 'CONFIRMED',
   CANCELLED = 'CANCELLED',
@@ -20,6 +22,8 @@ export interface BookingState extends NewBooking {
 
 export class InvalidBooking extends Error {}
 
+const CANCELLATION_NOTICE_MS = 24 * 60 * 60 * 1000;
+
 export class Booking {
   private constructor(private readonly state: BookingState) {}
 
@@ -41,6 +45,21 @@ export class Booking {
       throw new InvalidBooking('The price must not be negative');
     }
     return new Booking({ ...state });
+  }
+
+  cancel(reason: string, startsAt: Date, now: Date) {
+    if (this.state.status === BookingStatus.CANCELLED) {
+      throw new BookingAlreadyCancelled();
+    }
+    if (startsAt.getTime() - now.getTime() < CANCELLATION_NOTICE_MS) {
+      throw new TooLateToCancel();
+    }
+    return Booking.restore({
+      ...this.state,
+      status: BookingStatus.CANCELLED,
+      cancelReason: reason,
+      cancelledAt: now,
+    });
   }
 
   toState(): BookingState {

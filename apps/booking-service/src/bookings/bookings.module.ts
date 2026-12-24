@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthModule } from '@app/auth';
 import { OutboxModule } from '@app/messaging';
 import { BookingsController } from './api/bookings.controller.js';
+import { CancelBooking } from './application/cancel-booking.js';
 import { GetBookings } from './application/get-bookings.js';
 import { BookTickets } from './application/book-tickets.js';
 import { BookingRepository } from './domain/booking.repository.js';
@@ -20,6 +21,7 @@ import { TypeOrmBookingRepository } from './infrastructure/typeorm-booking.repos
     { provide: BookingRepository, useClass: TypeOrmBookingRepository },
     BookTickets,
     GetBookings,
+    CancelBooking,
   ],
 })
 export class BookingsModule {}

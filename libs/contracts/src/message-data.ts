@@ -1,4 +1,7 @@
-import type { TicketBookedData } from './booking-messages.js';
+import type {
+  TicketBookedData,
+  TicketCancelledData,
+} from './booking-messages.js';
 import type {
   EventCreatedData,
   EventReviewedData,
@@ -15,6 +18,7 @@ export interface MessageData {
   [TOPICS.eventUpdated]: EventUpdatedData;
   [TOPICS.eventReviewed]: EventReviewedData;
   [TOPICS.ticketBooked]: TicketBookedData;
+  [TOPICS.ticketCancelled]: TicketCancelledData;
   [TOPICS.userRegistered]: UserData;
   [TOPICS.userUpdated]: UserData;
   [TOPICS.organizerRequestReviewed]: OrganizerRequestReviewedData;

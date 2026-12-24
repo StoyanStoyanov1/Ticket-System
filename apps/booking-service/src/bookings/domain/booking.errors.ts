@@ -10,6 +10,24 @@ export class IdempotencyKeyReused extends Error {
   }
 }
 
+export class BookingNotFound extends Error {
+  constructor() {
+    super('Booking not found');
+  }
+}
+
+export class BookingAlreadyCancelled extends Error {
+  constructor() {
+    super('The booking is already cancelled');
+  }
+}
+
+export class TooLateToCancel extends Error {
+  constructor() {
+    super('Cancelling is possible up to 24 hours before the event');
+  }
+}
+
 export class TicketsUnavailable extends Error {
   constructor() {
     super('The tickets are not available');

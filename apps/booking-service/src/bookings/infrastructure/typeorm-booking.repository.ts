@@ -7,6 +7,7 @@ import type { Cursor } from '../../common/cursor.js';
 import { TicketInventoryOrmEntity } from '../../inventory/infrastructure/ticket-inventory.orm-entity.js';
 import { Booking } from '../domain/booking.js';
 import {
+  BookingNotFound,
   TicketsUnavailable,
   TicketTypeNotFound,
 } from '../domain/booking.errors.js';
@@ -58,6 +59,52 @@ export class TypeOrmBookingRepository extends BookingRepository {
       );
     }
     return query.getMany();
+  }
+
+  cancel(id: string, userId: string, reason: string) {
+    return this.database.transaction(async (manager) => {
+      const found = await manager.findOneBy(BookingOrmEntity, { id, userId });
+      if (!found) {
+        throw new BookingNotFound();
+      }
+      const inventory = await manager.findOneOrFail(TicketInventoryOrmEntity, {
+        where: { ticketTypeId: found.ticketTypeId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const current = await manager.findOneOrFail(BookingOrmEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const cancelled = Booking.restore(current)
+        .cancel(reason, inventory.startsAt, new Date())
+        .toState();
+      await manager.update(
+        BookingOrmEntity,
+        { id },
+        {
+          status: cancelled.status,
+          cancelReason: cancelled.cancelReason,
+          cancelledAt: cancelled.cancelledAt,
+        },
+      );
+      await manager.increment(
+        TicketInventoryOrmEntity,
+        { ticketTypeId: current.ticketTypeId },
+        'available',
+        current.quantity,
+      );
+      await this.outbox.add(manager, TOPICS.ticketCancelled, id, {
+        bookingId: id,
+        userId,
+        eventId: current.eventId,
+        eventTitle: inventory.eventTitle,
+        startsAt: inventory.startsAt.toISOString(),
+        ticketName: inventory.name,
+        quantity: current.quantity,
+        unitPrice: current.unitPrice,
+        reason,
+      });
+    });
   }
 
   reserve(request: BookingRequest) {

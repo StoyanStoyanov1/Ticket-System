@@ -61,7 +61,12 @@ export class TypeOrmTicketInventoryRepository extends TicketInventoryRepository 
           eventId,
           ticketTypeId: Not(In(states.map((state) => state.ticketTypeId))),
         },
-        { status: InventoryStatus.CLOSED, eventVersion: version },
+        {
+          eventTitle: states[0].eventTitle,
+          startsAt: states[0].startsAt,
+          status: InventoryStatus.CLOSED,
+          eventVersion: version,
+        },
       );
     });
   }
