@@ -29,5 +29,7 @@ export abstract class BookingRepository {
 
   abstract cancel(id: string, userId: string, reason: string): Promise<void>;
 
+  abstract closeEvent(eventId: string, reason: string): Promise<void>;
+
   abstract reserve(request: BookingRequest): Promise<StoredBooking>;
 }

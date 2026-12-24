@@ -6,6 +6,7 @@ import {
   TicketInventory,
 } from '../domain/ticket-inventory.js';
 import { TicketInventoryRepository } from '../domain/ticket-inventory.repository.js';
+import { ClosedEventOrmEntity } from './closed-event.orm-entity.js';
 import { TicketInventoryOrmEntity } from './ticket-inventory.orm-entity.js';
 
 @Injectable()
@@ -40,7 +41,8 @@ export class TypeOrmTicketInventoryRepository extends TicketInventoryRepository 
         eventId,
         eventVersion: MoreThanOrEqual(version),
       });
-      if (applied) {
+      const closed = await manager.existsBy(ClosedEventOrmEntity, { eventId });
+      if (applied || closed) {
         return;
       }
       await rows

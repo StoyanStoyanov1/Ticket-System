@@ -54,6 +54,13 @@ export class Booking {
     if (startsAt.getTime() - now.getTime() < CANCELLATION_NOTICE_MS) {
       throw new TooLateToCancel();
     }
+    return this.revoke(reason, now);
+  }
+
+  revoke(reason: string, now: Date) {
+    if (this.state.status === BookingStatus.CANCELLED) {
+      throw new BookingAlreadyCancelled();
+    }
     return Booking.restore({
       ...this.state,
       status: BookingStatus.CANCELLED,

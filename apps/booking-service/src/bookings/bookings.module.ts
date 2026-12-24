@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtAuthModule } from '@app/auth';
 import { OutboxModule } from '@app/messaging';
 import { BookingsController } from './api/bookings.controller.js';
+import { CloseEvent } from './application/close-event.js';
+import { EventDeletedConsumer } from './infrastructure/event-deleted.consumer.js';
 import { CancelBooking } from './application/cancel-booking.js';
 import { GetBookings } from './application/get-bookings.js';
 import { BookTickets } from './application/book-tickets.js';
@@ -22,6 +24,8 @@ import { TypeOrmBookingRepository } from './infrastructure/typeorm-booking.repos
     BookTickets,
     GetBookings,
     CancelBooking,
+    CloseEvent,
+    EventDeletedConsumer,
   ],
 })
 export class BookingsModule {}
