@@ -25,3 +25,12 @@ export interface EventReviewedData {
   decision: ReviewDecision;
   reason: string | null;
 }
+
+export interface EventDeletedData {
+  eventId: string;
+  organizerId: string;
+  title: string;
+  startsAt: string;
+  reason: string;
+  removedBy: 'ORGANIZER' | 'ADMIN';
+}
