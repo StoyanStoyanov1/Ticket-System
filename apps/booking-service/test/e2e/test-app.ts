@@ -17,7 +17,9 @@ export async function createTestApp() {
   await app.init();
   await app
     .get<DataSource>(getDataSourceToken())
-    .query('TRUNCATE ticket_inventory, bookings, outbox_messages');
+    .query(
+      'TRUNCATE ticket_inventory, bookings, outbox_messages, closed_events',
+    );
   return app;
 }
 
@@ -25,7 +27,7 @@ export const api = (app: INestApplication) => request(app.getHttpServer());
 
 export async function bearer(
   userId: string = randomUUID(),
-  role: 'USER' | 'ADMIN' = 'USER',
+  role: 'USER' | 'ORGANIZER' | 'ADMIN' = 'USER',
 ) {
   const token = await new JwtService().signAsync(
     { sub: userId, role },
