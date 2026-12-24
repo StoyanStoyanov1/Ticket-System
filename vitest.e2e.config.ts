@@ -8,10 +8,12 @@ export default defineConfig({
     globalSetup: [
       './apps/user-service/test/e2e/create-test-database.ts',
       './apps/event-service/test/e2e/create-test-database.ts',
+      './apps/booking-service/test/e2e/create-test-database.ts',
     ],
     setupFiles: [
       './apps/user-service/test/e2e/test-env.ts',
       './apps/event-service/test/e2e/test-env.ts',
+      './apps/booking-service/test/e2e/test-env.ts',
     ],
     fileParallelism: false,
     hookTimeout: 30000,
