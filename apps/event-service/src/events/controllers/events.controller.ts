@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
@@ -21,6 +23,8 @@ import {
 } from '@app/auth';
 import type { AuthUser } from '@app/auth';
 import { CreateEventDto } from '../dto/create-event.dto.js';
+import { RemoveEventDto } from '../dto/remove-event.dto.js';
+import { EventRemovalService } from '../services/event-removal.service.js';
 import { UpdateEventDto } from '../dto/update-event.dto.js';
 import { EventEditsService } from '../services/event-edits.service.js';
 import { ListPublicEventsDto } from '../dto/list-public-events.dto.js';
@@ -33,6 +37,7 @@ export class EventsController {
     private readonly events: EventsService,
     private readonly edits: EventEditsService,
     private readonly publicEvents: PublicEventsService,
+    private readonly removal: EventRemovalService,
   ) {}
 
   @Get()
@@ -68,5 +73,17 @@ export class EventsController {
     const { applied, result } = await this.edits.edit(id, dto, user.id);
     response.status(applied ? HttpStatus.OK : HttpStatus.ACCEPTED);
     return result;
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(['ORGANIZER'])
+  cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RemoveEventDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.removal.cancel(id, user.id, dto.reason);
   }
 }

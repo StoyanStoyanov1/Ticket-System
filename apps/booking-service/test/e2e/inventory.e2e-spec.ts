@@ -91,7 +91,7 @@ describe('Inventory (e2e)', () => {
       eventVersion: 3,
     },
     {
-      eventTitle: 'Concert',
+      eventTitle: 'Festival',
       name: 'Normal',
       price: '30.00',
       available: 500,

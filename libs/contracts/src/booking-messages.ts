@@ -8,3 +8,7 @@ export interface TicketBookedData {
   quantity: number;
   unitPrice: string;
 }
+
+export interface TicketCancelledData extends TicketBookedData {
+  reason: string;
+}

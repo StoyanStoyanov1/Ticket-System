@@ -5,7 +5,13 @@ import {
   InventoryStatus,
   TicketInventory,
 } from '../domain/ticket-inventory.js';
+import {
+  InventoryNotFound,
+  NotEventOrganizer,
+  TotalCannotChange,
+} from '../domain/ticket-inventory.errors.js';
 import { TicketInventoryRepository } from '../domain/ticket-inventory.repository.js';
+import { ClosedEventOrmEntity } from './closed-event.orm-entity.js';
 import { TicketInventoryOrmEntity } from './ticket-inventory.orm-entity.js';
 
 @Injectable()
@@ -25,6 +31,30 @@ export class TypeOrmTicketInventoryRepository extends TicketInventoryRepository 
     return found.map((row) => TicketInventory.restore(row));
   }
 
+  async changeTotal(ticketTypeId: string, organizerId: string, total: number) {
+    const row = await this.rows.findOneBy({ ticketTypeId });
+    if (!row) {
+      throw new InventoryNotFound();
+    }
+    if (row.organizerId !== organizerId) {
+      throw new NotEventOrganizer();
+    }
+    const [updated] = await this.rows.query<
+      [{ total: number; available: number }[], number]
+    >(
+      `UPDATE ticket_inventory
+       SET total = $2, available = available + ($2 - total)
+       WHERE ticket_type_id = $1 AND total - available <= $2
+         AND status = $3 AND starts_at > now()
+       RETURNING total, available`,
+      [ticketTypeId, total, InventoryStatus.OPEN],
+    );
+    if (!updated.length) {
+      throw new TotalCannotChange();
+    }
+    return { ticketTypeId, ...updated[0] };
+  }
+
   async applySnapshot(
     eventId: string,
     version: number,
@@ -40,7 +70,8 @@ export class TypeOrmTicketInventoryRepository extends TicketInventoryRepository 
         eventId,
         eventVersion: MoreThanOrEqual(version),
       });
-      if (applied) {
+      const closed = await manager.existsBy(ClosedEventOrmEntity, { eventId });
+      if (applied || closed) {
         return;
       }
       await rows
@@ -61,7 +92,12 @@ export class TypeOrmTicketInventoryRepository extends TicketInventoryRepository 
           eventId,
           ticketTypeId: Not(In(states.map((state) => state.ticketTypeId))),
         },
-        { status: InventoryStatus.CLOSED, eventVersion: version },
+        {
+          eventTitle: states[0].eventTitle,
+          startsAt: states[0].startsAt,
+          status: InventoryStatus.CLOSED,
+          eventVersion: version,
+        },
       );
     });
   }
