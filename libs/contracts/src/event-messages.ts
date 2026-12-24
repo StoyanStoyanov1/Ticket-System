@@ -7,15 +7,14 @@ export interface TicketTypeData {
 
 export interface EventUpdatedData {
   eventId: string;
+  organizerId: string;
   title: string;
   startsAt: string;
   ticketTypes: TicketTypeData[];
   version: number;
 }
 
-export interface EventCreatedData extends EventUpdatedData {
-  organizerId: string;
-}
+export type EventCreatedData = EventUpdatedData;
 
 export type ReviewDecision = 'APPROVED' | 'REJECTED';
 
