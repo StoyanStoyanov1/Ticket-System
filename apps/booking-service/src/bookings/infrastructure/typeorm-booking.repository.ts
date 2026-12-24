@@ -5,8 +5,11 @@ import { TOPICS } from '@app/contracts';
 import { OutboxService } from '@app/messaging';
 import type { Cursor } from '../../common/cursor.js';
 import { TicketInventoryOrmEntity } from '../../inventory/infrastructure/ticket-inventory.orm-entity.js';
-import { Booking } from '../domain/booking.js';
+import { Booking, BookingStatus } from '../domain/booking.js';
+import { InventoryStatus } from '../../inventory/domain/ticket-inventory.js';
+import { ClosedEventOrmEntity } from '../../inventory/infrastructure/closed-event.orm-entity.js';
 import {
+  BookingNotFound,
   TicketsUnavailable,
   TicketTypeNotFound,
 } from '../domain/booking.errors.js';
@@ -58,6 +61,96 @@ export class TypeOrmBookingRepository extends BookingRepository {
       );
     }
     return query.getMany();
+  }
+
+  cancel(id: string, userId: string, reason: string) {
+    return this.database.transaction(async (manager) => {
+      const found = await manager.findOneBy(BookingOrmEntity, { id, userId });
+      if (!found) {
+        throw new BookingNotFound();
+      }
+      const inventory = await manager.findOneOrFail(TicketInventoryOrmEntity, {
+        where: { ticketTypeId: found.ticketTypeId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const current = await manager.findOneOrFail(BookingOrmEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const cancelled = Booking.restore(current).cancel(
+        reason,
+        inventory.startsAt,
+        new Date(),
+      );
+      await this.saveCancellation(manager, current, cancelled, inventory);
+    });
+  }
+
+  closeEvent(eventId: string, reason: string) {
+    return this.database.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        eventId,
+      ]);
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(ClosedEventOrmEntity)
+        .values({ eventId })
+        .orIgnore()
+        .execute();
+      await manager.update(
+        TicketInventoryOrmEntity,
+        { eventId },
+        { status: InventoryStatus.CLOSED },
+      );
+      const inventories = await manager.findBy(TicketInventoryOrmEntity, {
+        eventId,
+      });
+      const confirmed = await manager.find(BookingOrmEntity, {
+        where: { eventId, status: BookingStatus.CONFIRMED },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const booking of confirmed) {
+        const revoked = Booking.restore(booking).revoke(reason, new Date());
+        const inventory = inventories.find(
+          ({ ticketTypeId }) => ticketTypeId === booking.ticketTypeId,
+        )!;
+        await this.saveCancellation(manager, booking, revoked, inventory);
+      }
+    });
+  }
+
+  private async saveCancellation(
+    manager: EntityManager,
+    booking: BookingOrmEntity,
+    cancelled: Booking,
+    inventory: TicketInventoryOrmEntity,
+  ) {
+    const { id, userId, eventId, ticketTypeId, quantity, unitPrice } = booking;
+    const { status, cancelReason, cancelledAt } = cancelled.toState();
+    await manager.update(
+      BookingOrmEntity,
+      { id },
+      { status, cancelReason, cancelledAt },
+    );
+    await manager.increment(
+      TicketInventoryOrmEntity,
+      { ticketTypeId },
+      'available',
+      quantity,
+    );
+    await this.outbox.add(manager, TOPICS.ticketCancelled, id, {
+      bookingId: id,
+      userId,
+      eventId,
+      eventTitle: inventory.eventTitle,
+      startsAt: inventory.startsAt.toISOString(),
+      ticketName: inventory.name,
+      quantity,
+      unitPrice,
+      reason: cancelReason!,
+    });
   }
 
   reserve(request: BookingRequest) {

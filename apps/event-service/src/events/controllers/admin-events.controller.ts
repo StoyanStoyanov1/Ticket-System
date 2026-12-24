@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,13 +15,18 @@ import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '@app/auth';
 import type { AuthUser } from '@app/auth';
 import { ListEventsDto } from '../dto/list-events.dto.js';
 import { RejectEventDto } from '../dto/reject-event.dto.js';
+import { RemoveEventDto } from '../dto/remove-event.dto.js';
+import { EventRemovalService } from '../services/event-removal.service.js';
 import { AdminEventsService } from '../services/admin-events.service.js';
 
 @Controller('admin/events')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(['ADMIN'])
 export class AdminEventsController {
-  constructor(private readonly events: AdminEventsService) {}
+  constructor(
+    private readonly events: AdminEventsService,
+    private readonly removal: EventRemovalService,
+  ) {}
 
   @Get()
   list(@Query() query: ListEventsDto) {
@@ -44,5 +50,14 @@ export class AdminEventsController {
     @Body() dto: RejectEventDto,
   ) {
     return this.events.reject(id, admin.id, dto.reason);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  takeDown(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RemoveEventDto,
+  ) {
+    return this.removal.takeDown(id, dto.reason);
   }
 }

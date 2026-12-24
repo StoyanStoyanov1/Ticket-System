@@ -15,6 +15,7 @@ import { PublicEventsService } from './services/public-events.service.js';
 import { OrganizerEventsController } from './controllers/organizer-events.controller.js';
 import { OrganizerEventsService } from './services/organizer-events.service.js';
 import { RedisCacheModule } from '../cache/redis-cache.module.js';
+import { EventRemovalService } from './services/event-removal.service.js';
 import { EventCacheService } from './services/event-cache.service.js';
 import { OutboxModule } from '@app/messaging';
 
@@ -37,6 +38,7 @@ import { OutboxModule } from '@app/messaging';
     PublicEventsService,
     OrganizerEventsService,
     EventCacheService,
+    EventRemovalService,
     AdminEventsService,
     AdminChangeRequestsService,
   ],

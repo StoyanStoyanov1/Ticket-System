@@ -37,8 +37,10 @@ export class TicketInventory {
 
   static restore(state: TicketInventoryState) {
     const { total, available, price } = state;
-    if (!Number.isInteger(total) || total <= 0) {
-      throw new InvalidTicketInventory('The total must be a positive integer');
+    if (!Number.isInteger(total) || total < 0) {
+      throw new InvalidTicketInventory(
+        'The total must be a non-negative integer',
+      );
     }
     if (!Number.isInteger(available) || available < 0 || available > total) {
       throw new InvalidTicketInventory(
