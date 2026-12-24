@@ -1,8 +1,23 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtAuthModule } from '@app/auth';
+import { OutboxModule } from '@app/messaging';
+import { BookingsController } from './api/bookings.controller.js';
+import { BookTickets } from './application/book-tickets.js';
+import { BookingRepository } from './domain/booking.repository.js';
 import { BookingOrmEntity } from './infrastructure/booking.orm-entity.js';
+import { TypeOrmBookingRepository } from './infrastructure/typeorm-booking.repository.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([BookingOrmEntity])],
+  imports: [
+    TypeOrmModule.forFeature([BookingOrmEntity]),
+    JwtAuthModule,
+    OutboxModule,
+  ],
+  controllers: [BookingsController],
+  providers: [
+    { provide: BookingRepository, useClass: TypeOrmBookingRepository },
+    BookTickets,
+  ],
 })
 export class BookingsModule {}
