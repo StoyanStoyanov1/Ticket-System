@@ -32,6 +32,12 @@ export class TypeOrmBookingRepository extends BookingRepository {
     super();
   }
 
+  findByKey(userId: string, idempotencyKey: string) {
+    return this.database
+      .getRepository(BookingOrmEntity)
+      .findOneBy({ userId, idempotencyKey });
+  }
+
   reserve(request: BookingRequest) {
     return this.database.transaction(async (manager) => {
       const tickets = await this.takeTickets(manager, request);

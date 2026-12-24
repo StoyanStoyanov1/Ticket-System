@@ -3,14 +3,19 @@ import {
   ConflictException,
   Controller,
   NotFoundException,
+  HttpStatus,
   ParseUUIDPipe,
   Post,
+  Res,
+  UnprocessableEntityException,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentUser, JwtAuthGuard } from '@app/auth';
 import type { AuthUser } from '@app/auth';
 import { BookTickets } from '../application/book-tickets.js';
 import {
+  IdempotencyKeyReused,
   TicketsUnavailable,
   TicketTypeNotFound,
 } from '../domain/booking.errors.js';
@@ -27,15 +32,23 @@ export class BookingsController {
     @CurrentUser() user: AuthUser,
     @IdempotencyKey(ParseUUIDPipe) idempotencyKey: string,
     @Body() { ticketTypeId, quantity }: CreateBookingDto,
+    @Res({ passthrough: true }) response: Response,
   ) {
     try {
-      return await this.bookTickets.execute({
+      const { booking, created } = await this.bookTickets.execute({
         userId: user.id,
         ticketTypeId,
         quantity,
         idempotencyKey,
       });
+      if (!created) {
+        response.status(HttpStatus.OK);
+      }
+      return booking;
     } catch (error) {
+      if (error instanceof IdempotencyKeyReused) {
+        throw new UnprocessableEntityException(error.message);
+      }
       if (error instanceof TicketTypeNotFound) {
         throw new NotFoundException(error.message);
       }

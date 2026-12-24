@@ -13,5 +13,10 @@ export interface StoredBooking extends BookingState {
 }
 
 export abstract class BookingRepository {
+  abstract findByKey(
+    userId: string,
+    idempotencyKey: string,
+  ): Promise<StoredBooking | null>;
+
   abstract reserve(request: BookingRequest): Promise<StoredBooking>;
 }
