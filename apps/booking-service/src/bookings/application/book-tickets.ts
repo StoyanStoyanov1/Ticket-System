@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { toBookingView } from './booking.view.js';
 import { IdempotencyKeyReused } from '../domain/booking.errors.js';
 import {
   BookingRepository,
@@ -17,7 +18,7 @@ export class BookTickets {
     }
     try {
       const booking = await this.bookings.reserve(request);
-      return { booking: this.view(booking), created: true };
+      return { booking: toBookingView(booking), created: true };
     } catch (error) {
       const winner = await this.findEarlier(request);
       if (winner) {
@@ -38,19 +39,6 @@ export class BookTickets {
     if (!sameTickets) {
       throw new IdempotencyKeyReused();
     }
-    return { booking: this.view(booking), created: false };
-  }
-
-  private view(booking: StoredBooking) {
-    const { id, eventId, ticketTypeId, quantity, unitPrice } = booking;
-    return {
-      id,
-      eventId,
-      ticketTypeId,
-      quantity,
-      unitPrice,
-      status: booking.status,
-      createdAt: booking.createdAt,
-    };
+    return { booking: toBookingView(booking), created: false };
   }
 }

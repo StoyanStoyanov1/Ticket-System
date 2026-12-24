@@ -1,3 +1,4 @@
+import type { Cursor } from '../../common/cursor.js';
 import type { BookingState } from './booking.js';
 
 export interface BookingRequest {
@@ -17,6 +18,14 @@ export abstract class BookingRepository {
     userId: string,
     idempotencyKey: string,
   ): Promise<StoredBooking | null>;
+
+  abstract findById(id: string): Promise<StoredBooking | null>;
+
+  abstract findByUser(
+    userId: string,
+    limit: number,
+    after?: Cursor,
+  ): Promise<StoredBooking[]>;
 
   abstract reserve(request: BookingRequest): Promise<StoredBooking>;
 }
