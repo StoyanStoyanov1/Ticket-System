@@ -1,16 +1,20 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import { KafkaConsumerModule } from '@app/messaging';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
 import { CreateTicketInventory1798077000000 } from './migrations/1798077000000-create-ticket-inventory.js';
+import { CreateBookings1798084000000 } from './migrations/1798084000000-create-bookings.js';
 
 @Module({
   imports: [
     DatabaseModule.forService('BOOKING_DB_URL', [
       CreateTicketInventory1798077000000,
+      CreateBookings1798084000000,
     ]),
     KafkaConsumerModule.forGroup('booking-service'),
     InventoryModule,
+    BookingsModule,
   ],
 })
 export class BookingServiceModule {}
