@@ -30,6 +30,10 @@ export class RedisCacheService implements OnModuleDestroy {
     this.redis.disconnect();
   }
 
+  ping() {
+    return this.redis.ping();
+  }
+
   async getOrLoad<T>(
     key: string,
     ttlSeconds: number,

@@ -16,7 +16,7 @@ ARG SERVICE
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
-COPY package.json ./
+COPY --chmod=644 package.json ./
 COPY --from=build /app/dist/apps/${SERVICE} ./
 USER node
 CMD ["node", "main.js"]

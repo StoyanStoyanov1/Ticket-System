@@ -2,7 +2,8 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { MigrationInterface } from 'typeorm';
-import { HealthController } from './health.controller.js';
+import { ObservabilityModule } from '@app/observability';
+import { DatabaseHealthService } from './database-health.service.js';
 
 @Module({})
 export class DatabaseModule {
@@ -14,6 +15,7 @@ export class DatabaseModule {
       module: DatabaseModule,
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
+        ObservabilityModule,
         TypeOrmModule.forRootAsync({
           inject: [ConfigService],
           useFactory: (config: ConfigService) => ({
@@ -26,7 +28,7 @@ export class DatabaseModule {
           }),
         }),
       ],
-      controllers: [HealthController],
+      providers: [DatabaseHealthService],
     };
   }
 }
