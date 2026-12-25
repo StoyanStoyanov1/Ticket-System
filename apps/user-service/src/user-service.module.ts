@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import {
+  AddOutboxCorrelationId1798200000000,
   CreateOutboxMessages1798070000000,
   OutboxRelayModule,
 } from '@app/messaging';
@@ -18,6 +19,7 @@ import { UsersModule } from './users/users.module.js';
       CreateOrganizerRequests1798026000000,
       SeedAdmin1798026000001,
       CreateOutboxMessages1798070000000,
+      AddOutboxCorrelationId1798200000000,
     ]),
     UsersModule,
     AuthModule,

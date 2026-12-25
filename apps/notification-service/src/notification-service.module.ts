@@ -5,6 +5,7 @@ import { ContactsModule } from './contacts/contacts.module.js';
 import { DeliveryModule } from './delivery/delivery.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { CreateNotifications1798112000000 } from './migrations/1798112000000-create-notifications.js';
+import { AddNotificationCorrelationId1798201000000 } from './migrations/1798201000000-add-notification-correlation-id.js';
 import { CreateContacts1798105000000 } from './migrations/1798105000000-create-contacts.js';
 
 @Module({
@@ -12,6 +13,7 @@ import { CreateContacts1798105000000 } from './migrations/1798105000000-create-c
     DatabaseModule.forService('NOTIFICATION_DB_URL', [
       CreateContacts1798105000000,
       CreateNotifications1798112000000,
+      AddNotificationCorrelationId1798201000000,
     ]),
     KafkaConsumerModule.forGroup('notification-service'),
     ContactsModule,

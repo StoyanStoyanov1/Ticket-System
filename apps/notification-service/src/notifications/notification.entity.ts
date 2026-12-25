@@ -37,6 +37,14 @@ export class Notification {
   @Column({ type: 'jsonb' })
   payload: object;
 
+  @Column({
+    name: 'correlation_id',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  correlationId: string | null;
+
   @Column({ type: 'varchar', length: 20, default: NotificationStatus.PENDING })
   status: NotificationStatus;
 

@@ -14,6 +14,7 @@ RUN npx nest build "$SERVICE"
 FROM node:24-slim
 ARG SERVICE
 ENV NODE_ENV=production
+ENV LOG_FORMAT=json
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY --chmod=644 package.json ./

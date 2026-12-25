@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { currentCorrelationId } from '@app/observability';
 import { encodeCursor, type Cursor } from '../common/cursor.js';
 import { Notification } from './notification.entity.js';
 
@@ -49,7 +50,7 @@ export class NotificationsService {
     await this.notifications
       .createQueryBuilder()
       .insert()
-      .values(notification)
+      .values({ ...notification, correlationId: currentCorrelationId() })
       .orIgnore()
       .execute();
   }
