@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import {
+  AddOutboxCorrelationId1798200000000,
   CreateOutboxMessages1798070000000,
   OutboxRelayModule,
 } from '@app/messaging';
@@ -22,6 +23,7 @@ import { AddPublicEventsIndex1798063000000 } from './migrations/1798063000000-ad
       CreateEventChangeRequests1798056000000,
       AddPublicEventsIndex1798063000000,
       CreateOutboxMessages1798070000000,
+      AddOutboxCorrelationId1798200000000,
     ]),
     CategoriesModule,
     LocationsModule,

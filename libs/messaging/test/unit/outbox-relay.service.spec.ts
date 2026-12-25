@@ -74,6 +74,18 @@ describe('OutboxRelayService', () => {
     expect(manager.update).toHaveBeenCalledOnce();
   });
 
+  it('sends the correlation id in the envelope', async () => {
+    query.getMany.mockResolvedValue([{ ...row, correlationId: 'abc-12345' }]);
+
+    await relay.publishPending();
+
+    expect(publisher.publish).toHaveBeenCalledWith([
+      expect.objectContaining({
+        envelope: expect.objectContaining({ correlationId: 'abc-12345' }),
+      }),
+    ]);
+  });
+
   it('does nothing without waiting rows', async () => {
     query.getMany.mockResolvedValue([]);
 

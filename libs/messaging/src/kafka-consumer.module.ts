@@ -3,6 +3,7 @@ import {
   CONSUMER_GROUP_ID,
   KafkaConsumerService,
 } from './kafka-consumer.service.js';
+import { KafkaHealthService } from './kafka-health.service.js';
 
 @Module({})
 export class KafkaConsumerModule {
@@ -13,6 +14,7 @@ export class KafkaConsumerModule {
       providers: [
         { provide: CONSUMER_GROUP_ID, useValue: groupId },
         KafkaConsumerService,
+        KafkaHealthService,
       ],
       exports: [KafkaConsumerService],
     };

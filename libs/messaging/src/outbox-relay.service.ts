@@ -59,13 +59,14 @@ export class OutboxRelayService
         return 0;
       }
       await this.publisher.publish(
-        rows.map(({ id, topic, messageKey, payload, createdAt }) => ({
-          topic,
-          key: messageKey,
+        rows.map((row) => ({
+          topic: row.topic,
+          key: row.messageKey,
           envelope: {
-            messageId: id,
-            occurredAt: createdAt.toISOString(),
-            data: payload,
+            messageId: row.id,
+            occurredAt: row.createdAt.toISOString(),
+            ...(row.correlationId && { correlationId: row.correlationId }),
+            data: row.payload,
           },
         })),
       );

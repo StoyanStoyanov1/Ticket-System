@@ -1,3 +1,4 @@
+export * from './add-outbox-correlation-id.migration.js';
 export * from './create-outbox-messages.migration.js';
 export * from './event-publisher.js';
 export * from './kafka-consumer.module.js';

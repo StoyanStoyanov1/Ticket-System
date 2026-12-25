@@ -23,6 +23,14 @@ export class OutboxMessage {
   @Column({ type: 'jsonb' })
   payload: object;
 
+  @Column({
+    name: 'correlation_id',
+    type: 'varchar',
+    length: 64,
+    nullable: true,
+  })
+  correlationId: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
 

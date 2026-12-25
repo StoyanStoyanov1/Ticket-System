@@ -40,6 +40,12 @@
       "@app/messaging/*": [
         "./libs/messaging/src/*"
       ],
+      "@app/observability": [
+        "./libs/observability/src/index.ts"
+      ],
+      "@app/observability/*": [
+        "./libs/observability/src/*"
+      ],
       "@app/database": [
         "./libs/database/src/index.ts"
       ],
