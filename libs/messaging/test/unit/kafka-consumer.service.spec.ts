@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { currentCorrelationId } from '@app/observability';
 import { KafkaConsumerService } from '../../src/kafka-consumer.service.js';
 
 const kafka = vi.hoisted(() => ({
@@ -74,6 +75,23 @@ describe('KafkaConsumerService', () => {
 
     expect(handler).toHaveBeenCalledWith({ eventId: 'event-1' }, {});
     expect(kafka.producer.send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      '{"messageId":"message-1","correlationId":"abc-12345","data":{}}',
+      'abc-12345',
+    ],
+    ['{"messageId":"message-1","data":{}}', 'message-1'],
+  ])('handles %s under the id %s', async (value, expected) => {
+    let seen: string | undefined;
+    handler.mockImplementation(async () => {
+      seen = currentCorrelationId();
+    });
+
+    await run(build().process('event-created', message(value), heartbeat));
+
+    expect(seen).toBe(expected);
   });
 
   it('retries a failed message and succeeds', async () => {
