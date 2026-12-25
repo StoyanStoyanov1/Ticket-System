@@ -2,15 +2,19 @@ import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import { KafkaConsumerModule } from '@app/messaging';
 import { ContactsModule } from './contacts/contacts.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { CreateNotifications1798112000000 } from './migrations/1798112000000-create-notifications.js';
 import { CreateContacts1798105000000 } from './migrations/1798105000000-create-contacts.js';
 
 @Module({
   imports: [
     DatabaseModule.forService('NOTIFICATION_DB_URL', [
       CreateContacts1798105000000,
+      CreateNotifications1798112000000,
     ]),
     KafkaConsumerModule.forGroup('notification-service'),
     ContactsModule,
+    NotificationsModule,
   ],
 })
 export class NotificationServiceModule {}
