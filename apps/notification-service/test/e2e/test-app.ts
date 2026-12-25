@@ -39,7 +39,7 @@ export async function createTestApp(mailer = new FakeMailer()) {
 export const truncate = (app: INestApplication) =>
   app
     .get<DataSource>(getDataSourceToken())
-    .query('TRUNCATE contacts, notifications');
+    .query('TRUNCATE contacts, notifications, favorite_categories');
 
 export const api = (app: INestApplication) => request(app.getHttpServer());
 

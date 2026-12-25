@@ -16,7 +16,12 @@ describe('AdminEventsService', () => {
     update: vi.fn(),
     findOne: vi.fn(),
     manager: {
-      transaction: vi.fn((work) => work({ getRepository: () => events })),
+      transaction: vi.fn((work) =>
+        work({
+          getRepository: () => events,
+          query: () => Promise.resolve([{ id: 'category-1' }]),
+        }),
+      ),
     },
   };
   const cache = { invalidate: vi.fn() };
@@ -80,6 +85,17 @@ describe('AdminEventsService', () => {
       'event-reviewed',
       'event-created',
     ]);
+  });
+
+  it('sends the categories with the new event', async () => {
+    await service.approve('event-1', 'admin-1');
+
+    expect(outbox.add).toHaveBeenCalledWith(
+      expect.anything(),
+      'event-created',
+      'event-1',
+      expect.objectContaining({ categoryIds: ['category-1'] }),
+    );
   });
 
   it('stores only the decision after a rejection', async () => {
