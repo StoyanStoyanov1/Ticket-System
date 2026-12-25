@@ -13,14 +13,18 @@ import {
   type Consumer,
   type Producer,
 } from 'kafkajs';
-import type { MessageData } from '@app/contracts';
+import type { EventEnvelope, MessageData } from '@app/contracts';
 
 export const CONSUMER_GROUP_ID = Symbol('CONSUMER_GROUP_ID');
 
 const RETRY_DELAYS_MS = [1000, 5000];
 const RECONNECT_DELAY_MS = 5000;
 
-type Handler = (data: never) => Promise<unknown>;
+export type MessageMeta = Omit<EventEnvelope<unknown>, 'data'>;
+
+type Envelope = EventEnvelope<never>;
+
+type Handler = (data: never, meta: MessageMeta) => Promise<unknown>;
 
 export interface ReceivedMessage {
   key: Buffer | null;
@@ -57,7 +61,7 @@ export class KafkaConsumerService
 
   register<T extends keyof MessageData>(
     topic: T,
-    handler: (data: MessageData[T]) => Promise<unknown>,
+    handler: (data: MessageData[T], meta: MessageMeta) => Promise<unknown>,
   ) {
     this.handlers.set(topic, handler);
   }
@@ -85,16 +89,17 @@ export class KafkaConsumerService
     if (!handler) {
       return;
     }
-    let data: never;
+    let envelope: Envelope;
     try {
-      data = this.parse(message.value);
+      envelope = this.parse(message.value);
     } catch (error) {
       await this.sendToDeadLetters(topic, message, error as Error);
       return;
     }
     for (let attempt = 0; ; attempt++) {
       try {
-        await handler(data);
+        const { data, ...meta } = envelope;
+        await handler(data, meta);
         return;
       } catch (error) {
         if (attempt === RETRY_DELAYS_MS.length) {
@@ -110,13 +115,12 @@ export class KafkaConsumerService
   }
 
   private parse(value: Buffer | null) {
-    const envelope = JSON.parse(value?.toString() ?? '') as {
-      data?: never;
-    } | null;
+    const envelope = JSON.parse(value?.toString() ?? '') as
+      (MessageMeta & { data?: never }) | null;
     if (!envelope?.data) {
       throw new Error('The message has no data');
     }
-    return envelope.data;
+    return envelope as Envelope;
   }
 
   private async sendToDeadLetters(

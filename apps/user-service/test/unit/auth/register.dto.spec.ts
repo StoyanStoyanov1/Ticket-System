@@ -30,7 +30,7 @@ describe('RegisterDto', () => {
     ['without a digit', 'Parola!!'],
     ['without a special character', 'Parola11'],
     ['with a space', 'Parola 1!'],
-    ['with Cyrillic letters', 'Парола1!'],
+    ['with Cyrillic letters', '\u041f\u0430\u0440\u043e\u043b\u04301!'],
   ])('rejects a password %s', async (_case, password) => {
     await expect(validate({ ...valid, password })).rejects.toThrow(
       BadRequestException,

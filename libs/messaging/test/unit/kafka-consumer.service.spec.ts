@@ -72,7 +72,7 @@ describe('KafkaConsumerService', () => {
   it('passes the data of a message to the handler', async () => {
     await run(build().process('event-created', valid, heartbeat));
 
-    expect(handler).toHaveBeenCalledWith({ eventId: 'event-1' });
+    expect(handler).toHaveBeenCalledWith({ eventId: 'event-1' }, {});
     expect(kafka.producer.send).not.toHaveBeenCalled();
   });
 
