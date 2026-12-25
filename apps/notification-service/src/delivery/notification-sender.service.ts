@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { runWithCorrelationId } from '@app/observability';
 import {
   Notification,
   NotificationStatus,
@@ -25,6 +26,7 @@ interface PendingNotification {
   attempts: number;
   email: string;
   name: string;
+  correlationId: string | null;
 }
 
 @Injectable()
@@ -58,7 +60,8 @@ export class NotificationSenderService
   sendPending() {
     return this.database.transaction(async (manager) => {
       const pending = await manager.query<PendingNotification[]>(
-        `SELECT n.id, n.type, n.payload, n.attempts, c.email, c.name
+        `SELECT n.id, n.type, n.payload, n.attempts, c.email, c.name,
+           n.correlation_id AS "correlationId"
          FROM notifications n
          JOIN contacts c ON c.user_id = n.user_id
          WHERE n.status = 'PENDING' AND n.next_attempt_at <= now()
@@ -71,7 +74,10 @@ export class NotificationSenderService
         await manager.update(
           Notification,
           { id: notification.id },
-          await this.deliver(notification),
+          await runWithCorrelationId(
+            notification.correlationId ?? notification.id,
+            () => this.deliver(notification),
+          ),
         );
       }
       return pending.length;
@@ -92,6 +98,7 @@ export class NotificationSenderService
         to: email,
         ...renderEmail(type, payload, name),
       });
+      this.logger.log(`Email sent for notification ${id} (${type})`);
       return {
         status: NotificationStatus.SENT,
         attempts: attempt,

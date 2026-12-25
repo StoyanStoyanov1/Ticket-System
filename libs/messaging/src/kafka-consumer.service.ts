@@ -14,6 +14,7 @@ import {
   type Producer,
 } from 'kafkajs';
 import type { EventEnvelope, MessageData } from '@app/contracts';
+import { runWithCorrelationId } from '@app/observability';
 
 export const CONSUMER_GROUP_ID = Symbol('CONSUMER_GROUP_ID');
 
@@ -96,10 +97,22 @@ export class KafkaConsumerService
       await this.sendToDeadLetters(topic, message, error as Error);
       return;
     }
+    const { data, ...meta } = envelope;
+    await runWithCorrelationId(meta.correlationId ?? meta.messageId, () =>
+      this.handle(topic, message, () => handler(data, meta), heartbeat),
+    );
+  }
+
+  private async handle(
+    topic: string,
+    message: ReceivedMessage,
+    work: () => Promise<unknown>,
+    heartbeat: () => Promise<void>,
+  ) {
     for (let attempt = 0; ; attempt++) {
       try {
-        const { data, ...meta } = envelope;
-        await handler(data, meta);
+        await work();
+        this.logger.log(`Handled ${topic}`);
         return;
       } catch (error) {
         if (attempt === RETRY_DELAYS_MS.length) {

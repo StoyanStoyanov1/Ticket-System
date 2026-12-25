@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@app/database';
 import {
+  AddOutboxCorrelationId1798200000000,
   CreateOutboxMessages1798070000000,
   KafkaConsumerModule,
   OutboxRelayModule,
@@ -20,6 +21,7 @@ import { CreateBookings1798084000000 } from './migrations/1798084000000-create-b
       CreateBookings1798084000000,
       CreateClosedEvents1798091000000,
       AllowZeroTotal1798098000000,
+      AddOutboxCorrelationId1798200000000,
     ]),
     KafkaConsumerModule.forGroup('booking-service'),
     InventoryModule,
