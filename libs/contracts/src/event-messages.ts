@@ -14,7 +14,9 @@ export interface EventUpdatedData {
   version: number;
 }
 
-export type EventCreatedData = EventUpdatedData;
+export interface EventCreatedData extends EventUpdatedData {
+  categoryIds: string[];
+}
 
 export type ReviewDecision = 'APPROVED' | 'REJECTED';
 

@@ -38,6 +38,7 @@ export class NotificationSenderService
   private running: Promise<void> = Promise.resolve();
   private stopped = false;
   private failing = false;
+  private backlog = false;
 
   constructor(
     @InjectDataSource() private readonly database: DataSource,
@@ -65,21 +66,23 @@ export class NotificationSenderService
          FROM notifications n
          JOIN contacts c ON c.user_id = n.user_id
          WHERE n.status = 'PENDING' AND n.next_attempt_at <= now()
-         ORDER BY n.next_attempt_at
+         ORDER BY n.priority, n.next_attempt_at
          LIMIT $1
          FOR UPDATE OF n SKIP LOCKED`,
         [BATCH_SIZE],
       );
+      let sent = 0;
       for (const notification of pending) {
-        await manager.update(
-          Notification,
-          { id: notification.id },
-          await runWithCorrelationId(
-            notification.correlationId ?? notification.id,
-            () => this.deliver(notification),
-          ),
+        const result = await runWithCorrelationId(
+          notification.correlationId ?? notification.id,
+          () => this.deliver(notification),
         );
+        if (result.status === NotificationStatus.SENT) {
+          sent++;
+        }
+        await manager.update(Notification, { id: notification.id }, result);
       }
+      this.backlog = pending.length === BATCH_SIZE && sent > 0;
       return pending.length;
     });
   }
@@ -116,13 +119,16 @@ export class NotificationSenderService
   }
 
   private schedule() {
-    this.timer = setTimeout(() => {
-      this.running = this.tick().finally(() => {
-        if (!this.stopped) {
-          this.schedule();
-        }
-      });
-    }, INTERVAL_MS);
+    this.timer = setTimeout(
+      () => {
+        this.running = this.tick().finally(() => {
+          if (!this.stopped) {
+            this.schedule();
+          }
+        });
+      },
+      this.backlog ? 0 : INTERVAL_MS,
+    );
   }
 
   private async tick() {
@@ -130,6 +136,7 @@ export class NotificationSenderService
       await this.sendPending();
       this.failing = false;
     } catch (error) {
+      this.backlog = false;
       if (!this.failing) {
         this.failing = true;
         this.logger.warn(
