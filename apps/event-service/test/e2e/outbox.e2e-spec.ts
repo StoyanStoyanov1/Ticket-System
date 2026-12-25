@@ -149,6 +149,29 @@ describe('Outbox (e2e)', () => {
     });
   });
 
+  it('sends a subcategory together with its parents', async () => {
+    const parent = (
+      await post('/admin/categories', { name: 'Sport', slug: 'sport' })
+    ).id;
+    const child = (
+      await post('/admin/categories', {
+        name: 'Tennis',
+        slug: 'tennis',
+        parentId: parent,
+      })
+    ).id;
+    const original = categoryId;
+    categoryId = child;
+    const event = await create();
+    categoryId = original;
+
+    await review(`events/${event.id}`).expect(200);
+
+    const created = (await rows()).find((row) => row.topic === 'event-created');
+    const { categoryIds } = created!.payload as { categoryIds: string[] };
+    expect(categoryIds.sort()).toEqual([parent, child].sort());
+  });
+
   it('writes only the decision for a rejected event', async () => {
     const event = await create();
 

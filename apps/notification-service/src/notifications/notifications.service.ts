@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { TOPICS, type EventCreatedData } from '@app/contracts';
 import { currentCorrelationId } from '@app/observability';
 import { encodeCursor, type Cursor } from '../common/cursor.js';
-import { Notification } from './notification.entity.js';
+import { Notification, NotificationPriority } from './notification.entity.js';
 
 export type NewNotification = Pick<
   Notification,
@@ -53,5 +54,28 @@ export class NotificationsService {
       .values({ ...notification, correlationId: currentCorrelationId() })
       .orIgnore()
       .execute();
+  }
+
+  async addForFollowers(
+    { eventId, organizerId, title, startsAt, categoryIds }: EventCreatedData,
+    sourceMessageId: string,
+  ) {
+    await this.notifications.query(
+      `INSERT INTO notifications
+         (user_id, source_message_id, type, payload, correlation_id, priority)
+       SELECT DISTINCT user_id, $1::uuid, $2, $3::jsonb, $4, $5::smallint
+       FROM favorite_categories
+       WHERE category_id = ANY($6::uuid[]) AND user_id <> $7::uuid
+       ON CONFLICT (source_message_id, user_id) DO NOTHING`,
+      [
+        sourceMessageId,
+        TOPICS.eventCreated,
+        JSON.stringify({ eventId, title, startsAt }),
+        currentCorrelationId() ?? null,
+        NotificationPriority.BULK,
+        categoryIds ?? [],
+        organizerId,
+      ],
+    );
   }
 }

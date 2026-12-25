@@ -124,4 +124,28 @@ describe('Delivery (e2e)', () => {
     await makeDue();
     expect(await sender.sendPending()).toBe(0);
   });
+
+  it('sends a booking email before older bulk emails', async () => {
+    await register();
+    const categoryId = randomUUID();
+    await database.query(
+      'INSERT INTO favorite_categories (user_id, category_id) VALUES ($1, $2)',
+      [userId, categoryId],
+    );
+    await receive(app, 'event-created', {
+      eventId: randomUUID(),
+      organizerId: randomUUID(),
+      title: 'Festival',
+      startsAt: '2030-07-10T17:00:00Z',
+      categoryIds: [categoryId],
+    });
+    await receive(app, 'ticket-booked', booking);
+
+    await sender.sendPending();
+
+    expect(mailer.sent.map(({ subject }) => subject)).toEqual([
+      'Your booking for Concert is confirmed',
+      'New event: Festival',
+    ]);
+  });
 });

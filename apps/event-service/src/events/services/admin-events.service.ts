@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { TOPICS } from '@app/contracts';
 import { OutboxService } from '@app/messaging';
-import { IsNull, Repository } from 'typeorm';
+import { IsNull, Repository, EntityManager } from 'typeorm';
 import { decodeCursor, encodeCursor } from '../../common/cursor.js';
 import { ListEventsDto } from '../dto/list-events.dto.js';
 import { Event, ReviewStatus } from '../entities/event.entity.js';
@@ -83,11 +83,28 @@ export class AdminEventsService {
           manager,
           TOPICS.eventCreated,
           event.id,
-          toEventCreatedMessage(event),
+          toEventCreatedMessage(
+            event,
+            await this.categoryPath(manager, event.categoryId),
+          ),
         );
       }
       return event;
     });
+  }
+
+  private async categoryPath(manager: EntityManager, categoryId: string) {
+    const rows = await manager.query<{ id: string }[]>(
+      `WITH RECURSIVE path AS (
+         SELECT id, parent_id FROM categories WHERE id = $1
+         UNION
+         SELECT c.id, c.parent_id FROM categories c
+         JOIN path ON c.id = path.parent_id
+       )
+       SELECT id FROM path`,
+      [categoryId],
+    );
+    return rows.map(({ id }) => id);
   }
 
   private async review(events: Repository<Event>, id: string, review: Review) {

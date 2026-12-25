@@ -36,7 +36,10 @@ describe('event messages', () => {
     expect(toEventUpdatedMessage(event)).toEqual(updated);
   });
 
-  it('describes a new event the same way', () => {
-    expect(toEventCreatedMessage(event)).toEqual(updated);
+  it('adds the categories to a new event', () => {
+    expect(toEventCreatedMessage(event, ['rock', 'music'])).toEqual({
+      ...updated,
+      categoryIds: ['rock', 'music'],
+    });
   });
 });

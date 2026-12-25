@@ -58,4 +58,16 @@ describe('renderEmail', () => {
       'There is no email template for unknown',
     );
   });
+
+  it('announces a new event', () => {
+    const email = renderEmail(
+      'event-created',
+      { title: 'Show', startsAt: '2030-07-10T17:00:00Z' },
+      'Ivan',
+    );
+
+    expect(email.subject).toBe('New event: Show');
+    expect(email.text).toContain('a category you follow');
+    expect(email.text).toContain('10 July 2030');
+  });
 });

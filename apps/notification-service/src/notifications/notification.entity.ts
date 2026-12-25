@@ -14,10 +14,15 @@ export enum NotificationStatus {
   FAILED = 'FAILED',
 }
 
+export enum NotificationPriority {
+  TRANSACTIONAL = 0,
+  BULK = 1,
+}
+
 @Entity('notifications')
 @Unique('notifications_source_user_key', ['sourceMessageId', 'userId'])
 @Index('idx_notifications_user', ['userId', 'createdAt', 'id'])
-@Index('idx_notifications_pending', ['nextAttemptAt'], {
+@Index('idx_notifications_pending', ['priority', 'nextAttemptAt'], {
   where: `status = 'PENDING'`,
 })
 @Check('notifications_status_check', `status IN ('PENDING', 'SENT', 'FAILED')`)
@@ -47,6 +52,9 @@ export class Notification {
 
   @Column({ type: 'varchar', length: 20, default: NotificationStatus.PENDING })
   status: NotificationStatus;
+
+  @Column({ type: 'smallint', default: NotificationPriority.TRANSACTIONAL })
+  priority: NotificationPriority;
 
   @Column({ type: 'integer', default: 0 })
   attempts: number;

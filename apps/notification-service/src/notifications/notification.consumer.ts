@@ -15,6 +15,9 @@ export class NotificationConsumer implements OnModuleInit {
     this.listen(TOPICS.ticketCancelled, ({ userId }) => userId);
     this.listen(TOPICS.eventReviewed, ({ organizerId }) => organizerId);
     this.listen(TOPICS.organizerRequestReviewed, ({ userId }) => userId);
+    this.consumer.register(TOPICS.eventCreated, (data, { messageId }) =>
+      this.notifications.addForFollowers(data, messageId),
+    );
   }
 
   private listen<T extends keyof MessageData>(
