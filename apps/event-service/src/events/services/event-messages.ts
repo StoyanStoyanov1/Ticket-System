@@ -19,6 +19,9 @@ export function toEventUpdatedMessage(event: Event): EventUpdatedData {
   };
 }
 
-export function toEventCreatedMessage(event: Event): EventCreatedData {
-  return toEventUpdatedMessage(event);
+export function toEventCreatedMessage(
+  event: Event,
+  categoryIds: string[],
+): EventCreatedData {
+  return { ...toEventUpdatedMessage(event), categoryIds };
 }

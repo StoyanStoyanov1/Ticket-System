@@ -32,6 +32,7 @@ const reasonLine = (reason: string | null) =>
 const templates: {
   [TOPICS.ticketBooked]: Template<typeof TOPICS.ticketBooked>;
   [TOPICS.ticketCancelled]: Template<typeof TOPICS.ticketCancelled>;
+  [TOPICS.eventCreated]: Template<typeof TOPICS.eventCreated>;
   [TOPICS.eventReviewed]: Template<typeof TOPICS.eventReviewed>;
   [TOPICS.organizerRequestReviewed]: Template<
     typeof TOPICS.organizerRequestReviewed
@@ -44,6 +45,10 @@ const templates: {
   [TOPICS.ticketCancelled]: (data) => ({
     subject: `Your booking for ${data.eventTitle} is cancelled`,
     body: `Your booking has been cancelled.${reasonLine(data.reason)}\n\n${tickets(data)}`,
+  }),
+  [TOPICS.eventCreated]: ({ title, startsAt }) => ({
+    subject: `New event: ${title}`,
+    body: `There is a new event in a category you follow.\n\n${title}\nStarts: ${date.format(new Date(startsAt))}`,
   }),
   [TOPICS.eventReviewed]: ({ title, decision, reason }) => ({
     subject: `Your event ${title} was ${verdict(decision)}`,
