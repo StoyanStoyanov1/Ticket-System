@@ -5,9 +5,11 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Post,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard, Roles, RolesGuard } from '@app/auth';
+import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '@app/auth';
+import type { AuthUser } from '@app/auth';
 import { AdminUsersService } from '../services/admin-users.service.js';
 import { Role } from '../entities/user.entity.js';
 
@@ -16,6 +18,24 @@ import { Role } from '../entities/user.entity.js';
 @Roles([Role.ADMIN])
 export class AdminUsersController {
   constructor(private readonly users: AdminUsersService) {}
+
+  @Post(':id/admin-role')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  grantAdminRole(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.users.grantAdminRole(id, actor.id);
+  }
+
+  @Delete(':id/admin-role')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeAdminRole(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.users.revokeAdminRole(id, actor.id);
+  }
 
   @Delete(':id/organizer-role')
   @HttpCode(HttpStatus.NO_CONTENT)

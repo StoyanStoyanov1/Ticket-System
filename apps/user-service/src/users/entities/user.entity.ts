@@ -3,6 +3,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   PrimaryColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -15,6 +16,11 @@ export enum Role {
 
 @Entity('users')
 @Check('users_role_check', `role IN ('USER', 'ORGANIZER', 'ADMIN')`)
+@Check('users_primary_admin_check', `NOT is_primary_admin OR role = 'ADMIN'`)
+@Index('uq_users_primary_admin', ['isPrimaryAdmin'], {
+  unique: true,
+  where: 'is_primary_admin',
+})
 export class User {
   @PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
   id: string;
@@ -35,6 +41,14 @@ export class User {
 
   @Column({ type: 'varchar', length: 20, default: Role.USER })
   role: Role;
+
+  @Column({
+    name: 'is_primary_admin',
+    type: 'boolean',
+    default: false,
+    select: false,
+  })
+  isPrimaryAdmin: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
