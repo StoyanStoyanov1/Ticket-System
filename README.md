@@ -121,6 +121,8 @@ All requests go through the gateway. Protected requests need `Authorization: Bea
 | `GET /admin/organizer-requests` | admin | List applications |
 | `POST /admin/organizer-requests/:id/approve` or `/reject` | admin | Review an application |
 | `DELETE /admin/users/:id/organizer-role` | admin | Remove the organizer role |
+| `POST /admin/users/:id/admin-role` | primary admin | Make a user an admin |
+| `DELETE /admin/users/:id/admin-role` | primary admin | Turn an admin back into a user |
 
 ### Event Service
 
