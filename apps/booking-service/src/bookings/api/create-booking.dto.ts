@@ -6,6 +6,6 @@ export class CreateBookingDto {
 
   @IsInt()
   @Min(1)
-  @Max(2_147_483_647)
+  @Max(10)
   quantity: number;
 }
