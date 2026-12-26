@@ -156,7 +156,7 @@ describe('Bookings (e2e)', () => {
   });
 
   it.each([
-    ['there are not enough tickets', {}, 11],
+    ['there are not enough tickets', { available: 1 }, 2],
     ['the sales are closed', { status: InventoryStatus.CLOSED }, 1],
     ['the event has started', { startsAt: new Date('2020-01-01') }, 1],
   ])('returns 409 when %s', async (_case, values, quantity) => {
@@ -164,14 +164,18 @@ describe('Bookings (e2e)', () => {
 
     await book(quantity).expect(409);
 
-    expect(await stored()).toEqual({ available: 10, bookings: 0, messages: 0 });
+    expect(await stored()).toEqual({
+      available: 'available' in values ? values.available : 10,
+      bookings: 0,
+      messages: 0,
+    });
   });
 
   it('returns 404 for an unknown ticket type', async () => {
     await book(1, { type: randomUUID() }).expect(404);
   });
 
-  it.each([0, -1, 1.5])('returns 400 for quantity %s', async (quantity) => {
+  it.each([0, -1, 1.5, 11])('returns 400 for quantity %s', async (quantity) => {
     await book(quantity).expect(400);
   });
 
