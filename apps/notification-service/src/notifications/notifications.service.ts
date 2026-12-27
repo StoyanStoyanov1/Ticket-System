@@ -64,7 +64,7 @@ export class NotificationsService {
       `INSERT INTO notifications
          (user_id, source_message_id, type, payload, correlation_id, priority)
        SELECT DISTINCT user_id, $1::uuid, $2, $3::jsonb, $4, $5::smallint
-       FROM favorite_categories
+       FROM user_preferences
        WHERE category_id = ANY($6::uuid[]) AND user_id <> $7::uuid
        ON CONFLICT (source_message_id, user_id) DO NOTHING`,
       [

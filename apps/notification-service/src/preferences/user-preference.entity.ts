@@ -1,19 +1,19 @@
 import { CreateDateColumn, Entity, Index, PrimaryColumn } from 'typeorm';
 
-@Entity('favorite_categories')
-export class FavoriteCategory {
+@Entity('user_preferences')
+export class UserPreference {
   @PrimaryColumn({
     name: 'user_id',
     type: 'uuid',
-    primaryKeyConstraintName: 'favorite_categories_pkey',
+    primaryKeyConstraintName: 'user_preferences_pkey',
   })
   userId: string;
 
-  @Index('idx_favorite_categories_category_id')
+  @Index('idx_user_preferences_category_id')
   @PrimaryColumn({
     name: 'category_id',
     type: 'uuid',
-    primaryKeyConstraintName: 'favorite_categories_pkey',
+    primaryKeyConstraintName: 'user_preferences_pkey',
   })
   categoryId: string;
 

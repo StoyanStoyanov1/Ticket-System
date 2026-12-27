@@ -33,7 +33,7 @@ flowchart TB
 | User | Registration, login, tokens, roles, organizer requests |
 | Event | Events, categories, locations, admin review, cached public search |
 | Booking | Ticket inventory, bookings, cancellations |
-| Notification | Email delivery, notification history, favorite categories |
+| Notification | Email delivery, notification history, user preferences |
 
 Each service owns its database. Services never call each other over HTTP: they exchange messages through Kafka.
 
@@ -161,6 +161,8 @@ All requests go through the gateway. Protected requests need `Authorization: Bea
 | Method and path | Who | What |
 | --- | --- | --- |
 | `GET /notifications/:userId` | the user, admin | Notification history |
+| `GET /preferences/:userId` | the user, admin | Followed categories |
+| `PUT /preferences/:userId` | the user | Replace the followed categories with `{ "categoryIds": [] }`, up to 50 |
 | `GET /notifications/favorite-categories` | user | Followed categories |
 | `PUT /notifications/favorite-categories/:categoryId` | user | Follow a category and its subcategories, up to 50 |
 | `DELETE /notifications/favorite-categories/:categoryId` | user | Unfollow |
@@ -186,6 +188,12 @@ Every service exposes `GET /health` and `GET /metrics` (Prometheus format) on it
 ```bash
 docker compose --profile app logs | grep <correlationId>
 ```
+
+With the `app` profile, Prometheus scrapes the four services every 15 seconds and is available at `http://localhost:9090`. The targets are listed in `prometheus/prometheus.yml`.
+
+Grafana is at `http://localhost:3005` with the user `admin` and the password from `GRAFANA_ADMIN_PASSWORD` in `.env`. It has one dashboard, `Ticket System`.
+
+The alert rules are in `prometheus/alerts.yml`: a service is down, more than 5% of the requests fail, the outbox is growing, or a notification could not be sent. Alertmanager (`http://localhost:9093`) sends them by email, which Mailpit shows at `http://localhost:8025`.
 
 ## Known limitations
 
