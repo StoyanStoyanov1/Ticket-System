@@ -187,6 +187,12 @@ Every service exposes `GET /health` and `GET /metrics` (Prometheus format) on it
 docker compose --profile app logs | grep <correlationId>
 ```
 
+With the `app` profile, Prometheus scrapes the four services every 15 seconds and is available at `http://localhost:9090`. The targets are listed in `prometheus/prometheus.yml`.
+
+Grafana is at `http://localhost:3005` with the user `admin` and the password from `GRAFANA_ADMIN_PASSWORD` in `.env`. It has one dashboard, `Ticket System`.
+
+The alert rules are in `prometheus/alerts.yml`: a service is down, more than 5% of the requests fail, the outbox is growing, or a notification could not be sent. Alertmanager (`http://localhost:9093`) sends them by email, which Mailpit shows at `http://localhost:8025`.
+
 ## Known limitations
 
 - No email is sent when a change to an event is approved or rejected.
