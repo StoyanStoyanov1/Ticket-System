@@ -45,7 +45,9 @@ Each service owns its database. Services never call each other over HTTP: they e
 | The same request arrives twice | `Idempotency-Key` header on `POST /bookings` |
 | A record is saved but the message is lost | Transactional outbox, published by a relay |
 | A message is delivered twice | Consumers are idempotent |
-| A message cannot be processed | It is moved to a `<topic>.dlq` topic |
+| A message cannot be processed | It is moved to a `<topic>.dlq` topic after three attempts |
+| The database is unreachable while reading messages | The consumer waits and retries the same message |
+| The Kafka container is recreated | Messages and offsets are kept in the `kafka-data` volume |
 | Services need to verify a token | RS256: only User Service holds the private key |
 | Popular searches hit the database | Redis cache in Event Service |
 | A new event has many followers | One insert for all recipients, sent with a lower priority than personal emails |
