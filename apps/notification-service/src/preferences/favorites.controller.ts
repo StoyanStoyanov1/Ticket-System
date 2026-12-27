@@ -11,12 +11,12 @@ import {
 } from '@nestjs/common';
 import { CurrentUser, JwtAuthGuard } from '@app/auth';
 import type { AuthUser } from '@app/auth';
-import { FavoritesService } from './favorites.service.js';
+import { PreferencesService } from './preferences.service.js';
 
 @Controller('notifications/favorite-categories')
 @UseGuards(JwtAuthGuard)
 export class FavoritesController {
-  constructor(private readonly favorites: FavoritesService) {}
+  constructor(private readonly favorites: PreferencesService) {}
 
   @Get()
   list(@CurrentUser() user: AuthUser) {
