@@ -115,6 +115,41 @@ describe('KafkaConsumerService', () => {
     );
   });
 
+  it.each([
+    { code: 'ECONNREFUSED' },
+    { code: 'ENOTFOUND' },
+    { code: '57P03' },
+    { code: '08006' },
+    { message: 'Connection terminated unexpectedly' },
+  ])('waits for the database after %o', async (problem) => {
+    for (let i = 0; i < 5; i++) {
+      handler.mockRejectedValueOnce(Object.assign(new Error('down'), problem));
+    }
+
+    await run(build().process('event-created', valid, heartbeat));
+
+    expect(handler).toHaveBeenCalledTimes(6);
+    expect(heartbeat).toHaveBeenCalledTimes(5);
+    expect(kafka.producer.send).not.toHaveBeenCalled();
+  });
+
+  it('stops waiting on shutdown without moving the message', async () => {
+    handler.mockRejectedValue(
+      Object.assign(new Error('down'), { code: 'ECONNREFUSED' }),
+    );
+    const service = build();
+    const failed = expect(
+      service.process('event-created', valid, heartbeat),
+    ).rejects.toThrow('down');
+
+    await vi.advanceTimersByTimeAsync(25_000);
+    await service.onModuleDestroy();
+    await vi.runAllTimersAsync();
+
+    await failed;
+    expect(kafka.producer.send).not.toHaveBeenCalled();
+  });
+
   it.each(['not json', '{}', 'null'])(
     'moves %s to the DLQ at once',
     async (value) => {
