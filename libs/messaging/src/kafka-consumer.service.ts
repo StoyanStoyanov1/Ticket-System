@@ -15,10 +15,12 @@ import {
 } from 'kafkajs';
 import type { EventEnvelope, MessageData } from '@app/contracts';
 import { runWithCorrelationId } from '@app/observability';
+import { isTransientError } from './is-transient-error.js';
 
 export const CONSUMER_GROUP_ID = Symbol('CONSUMER_GROUP_ID');
 
 const RETRY_DELAYS_MS = [1000, 5000];
+const OUTAGE_DELAY_MS = 10_000;
 const RECONNECT_DELAY_MS = 5000;
 
 export type MessageMeta = Omit<EventEnvelope<unknown>, 'data'>;
@@ -109,19 +111,30 @@ export class KafkaConsumerService
     work: () => Promise<unknown>,
     heartbeat: () => Promise<void>,
   ) {
-    for (let attempt = 0; ; attempt++) {
+    let attempt = 0;
+    let waiting = false;
+    for (;;) {
       try {
         await work();
         this.logger.log(`Handled ${topic}`);
         return;
       } catch (error) {
-        if (attempt === RETRY_DELAYS_MS.length) {
+        const transient = isTransientError(error);
+        if (!transient && attempt === RETRY_DELAYS_MS.length) {
           await this.sendToDeadLetters(topic, message, error as Error);
           return;
         }
-        await new Promise((resolve) =>
-          setTimeout(resolve, RETRY_DELAYS_MS[attempt]),
-        );
+        if (transient && !waiting) {
+          waiting = true;
+          this.logger.warn(
+            `Waiting to handle ${topic}: ${(error as Error).message}`,
+          );
+        }
+        const delay = transient ? OUTAGE_DELAY_MS : RETRY_DELAYS_MS[attempt++];
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (this.stopped) {
+          throw error;
+        }
         await heartbeat();
       }
     }
