@@ -1,8 +1,12 @@
 # Event Ticket System
 
-A ticket booking platform built as four NestJS microservices in one monorepo. Organizers publish events, admins review them, users book tickets and receive email notifications.
+A backend for selling event tickets, written with NestJS as four services in one monorepo.
 
-## Architecture
+Organizers publish events, an admin reviews them, and users book tickets and get emails about their bookings and about new events in the categories they follow. There is no frontend and no payment step.
+
+I built it to work through the problems that show up once an application is split into services: not overselling tickets, not losing messages, handling the same message twice and keeping the data of each service separate.
+
+## Services
 
 ```mermaid
 flowchart TB
@@ -28,58 +32,73 @@ flowchart TB
   notification -- SMTP --> mailpit[Mailpit]
 ```
 
-| Service | Responsibility |
-| --- | --- |
-| User | Registration, login, tokens, roles, organizer requests |
-| Event | Events, categories, locations, admin review, cached public search |
-| Booking | Ticket inventory, bookings, cancellations |
-| Notification | Email delivery, notification history, user preferences |
+| Service | Port | What it does |
+| --- | --- | --- |
+| User | 3001 | Registration, login, tokens, roles, organizer requests |
+| Event | 3002 | Events, categories, locations, admin review, public search |
+| Booking | 3003 | Available tickets, bookings, cancellations |
+| Notification | 3004 | Emails, notification history, preferences |
 
-Each service owns its database. Services never call each other over HTTP: they exchange messages through Kafka.
+Each service has its own PostgreSQL database and never reads another one. The services do not call each other over HTTP. What one of them needs to know about another arrives as a Kafka message.
 
-## Key decisions
+Stack: NestJS, TypeScript, PostgreSQL with TypeORM, Kafka, Redis, nginx, Prometheus, Grafana, Vitest, Docker Compose.
 
-| Problem | Solution |
-| --- | --- |
-| Two users buy the last ticket | A single atomic `UPDATE` on the inventory row in PostgreSQL |
-| The same request arrives twice | `Idempotency-Key` header on `POST /bookings` |
-| A record is saved but the message is lost | Transactional outbox, published by a relay |
-| A message is delivered twice | Consumers are idempotent |
-| A message cannot be processed | It is moved to a `<topic>.dlq` topic after three attempts |
-| The database is unreachable while reading messages | The consumer waits and retries the same message |
-| The Kafka container is recreated | Messages and offsets are kept in the `kafka-data` volume |
-| Services need to verify a token | RS256: only User Service holds the private key |
-| Popular searches hit the database | Redis cache in Event Service |
-| A new event has many followers | One insert for all recipients, sent with a lower priority than personal emails |
-| Abuse of the API | Rate limits in nginx |
-| A request crosses several services | A correlation id in the JSON logs |
+## How the harder parts work
 
-Booking Service follows Domain-Driven Design (`domain`, `application`, `infrastructure`, `api`) because it holds the riskiest business rules. The other services use simpler layers.
+### Booking the last ticket
 
-## Run with Docker
+The number of available tickets is checked and decreased by a single `UPDATE` statement. PostgreSQL locks the row, so of two requests for the last ticket one succeeds and the other one is refused. A booking can have at most 10 tickets.
 
-Requirements: Docker and Node.js 24.
+`POST /bookings` requires an `Idempotency-Key` header. A client that repeats a request after a timeout does not end up with two bookings.
+
+### Publishing messages
+
+A service does not send to Kafka while it handles a request. It writes the message to an `outbox_messages` table in the same transaction as the data, and a relay publishes it afterwards. If Kafka is down, the message waits in the table.
+
+The relay can publish a message more than once, so every consumer is written to give the same result the second time.
+
+### Failures
+
+A message that cannot be processed is retried and, after three attempts, moved to `<topic>.dlq`. An unreachable database is treated differently: the consumer waits and keeps retrying the same message, because there is nothing wrong with the message itself.
+
+### Authentication
+
+Access tokens are signed with RS256. Only the User Service has the private key, the others can verify a token but cannot issue one. Refresh tokens are replaced on every use and passwords are hashed with Argon2id.
+
+### Caching
+
+The Event Service keeps event details and search results in Redis and invalidates them when an event changes.
+
+### Code structure
+
+The Booking Service is split into `domain`, `application`, `infrastructure` and `api`, since the business rules that matter most live there. The other services use plain controllers and services. Code shared by the services is in `libs`.
+
+## Running it
+
+You need Docker and Node.js 24.
 
 ```bash
 cp .env.example .env
 node scripts/generate-jwt-keys.mjs
 ```
 
-Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. The password needs 8 to 64 characters with a lowercase letter, an uppercase letter, a digit and a special character.
+Open `.env` and set `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `GRAFANA_ADMIN_PASSWORD`. The admin password needs 8 to 64 characters with a lowercase letter, an uppercase letter, a digit and a special character.
 
 ```bash
 docker compose --profile app up -d --build --wait
 ```
 
-| Address | What |
+| Address | What is there |
 | --- | --- |
-| http://localhost:8088 | API gateway (change it with `GATEWAY_PORT`) |
-| http://localhost:8025 | Mailpit, where all emails arrive |
-| http://localhost:3001 – 3004 | The services, bound to localhost only |
+| http://localhost:8088 | The API, through nginx (`GATEWAY_PORT` changes the port) |
+| http://localhost:8025 | Mailpit, which catches all outgoing email |
+| http://localhost:3005 | Grafana |
+| http://localhost:9096 | Prometheus |
+| http://localhost:9095 | Alertmanager |
 
-## Run for development
+### Development
 
-Start only the infrastructure, then the services in watch mode, each in its own terminal:
+Start the infrastructure in Docker and each service in its own terminal:
 
 ```bash
 docker compose up -d --wait
@@ -90,20 +109,19 @@ npm run start:dev booking-service
 npm run start:dev notification-service
 ```
 
-Run the services either in Docker or in watch mode. Running both makes them share the Kafka consumer groups and compete for the same ports.
+Do not run the same services in Docker at the same time. They would use the same ports and Kafka consumer groups.
 
 ## Tests
 
 ```bash
-npm install
 npm test
 npm run test:e2e
 npm run smoke
 ```
 
-- `npm test` runs the unit tests.
-- `npm run test:e2e` tests each service over HTTP. It needs PostgreSQL and Redis running.
-- `npm run smoke` runs a whole scenario against the running services with real Kafka: organizer, event, favorite category, booking, cancellation and the emails. It creates demo data in the database and calls the services directly, so the gateway rate limits do not apply.
+`npm test` runs the unit tests. `npm run test:e2e` tests each service over HTTP and needs PostgreSQL and Redis running. `npm run smoke` goes through a full scenario against the running services with real Kafka, from registering an organizer to the cancellation email. It leaves demo data behind.
+
+The tests are in the `test` folder of each app and library.
 
 ## API
 
@@ -200,5 +218,8 @@ The alert rules are in `prometheus/alerts.yml`: a service is down, more than 5% 
 ## Known limitations
 
 - No email is sent when a change to an event is approved or rejected.
+- Messages in the dead letter topics have to be replayed by hand.
+- The category ids saved as preferences are not checked against the Event Service.
 - The admin list of organizer requests uses page numbers instead of a cursor.
 - Booking responses do not include the event title or the ticket name.
+- There is no OpenAPI description and no CI pipeline yet.
