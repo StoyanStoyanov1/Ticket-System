@@ -33,7 +33,7 @@ flowchart TB
 | User | Registration, login, tokens, roles, organizer requests |
 | Event | Events, categories, locations, admin review, cached public search |
 | Booking | Ticket inventory, bookings, cancellations |
-| Notification | Email delivery, notification history, favorite categories |
+| Notification | Email delivery, notification history, user preferences |
 
 Each service owns its database. Services never call each other over HTTP: they exchange messages through Kafka.
 
@@ -161,6 +161,8 @@ All requests go through the gateway. Protected requests need `Authorization: Bea
 | Method and path | Who | What |
 | --- | --- | --- |
 | `GET /notifications/:userId` | the user, admin | Notification history |
+| `GET /preferences/:userId` | the user, admin | Followed categories |
+| `PUT /preferences/:userId` | the user | Replace the followed categories with `{ "categoryIds": [] }`, up to 50 |
 | `GET /notifications/favorite-categories` | user | Followed categories |
 | `PUT /notifications/favorite-categories/:categoryId` | user | Follow a category and its subcategories, up to 50 |
 | `DELETE /notifications/favorite-categories/:categoryId` | user | Unfollow |
