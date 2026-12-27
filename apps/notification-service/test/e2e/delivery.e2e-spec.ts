@@ -129,7 +129,7 @@ describe('Delivery (e2e)', () => {
     await register();
     const categoryId = randomUUID();
     await database.query(
-      'INSERT INTO favorite_categories (user_id, category_id) VALUES ($1, $2)',
+      'INSERT INTO user_preferences (user_id, category_id) VALUES ($1, $2)',
       [userId, categoryId],
     );
     await receive(app, 'event-created', {
